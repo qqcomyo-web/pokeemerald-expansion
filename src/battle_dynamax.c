@@ -73,8 +73,6 @@ static const struct GMaxMove sGMaxMoveTable[] =
 bool32 CanDynamax(enum BattlerId battler)
 {
     enum Species species = GetBattlerVisualSpecies(battler);
-    enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
-
     if (!HasAnyBattleFlags(BATTLE_TYPE_TRAINER) && !IsOnPlayerSide(battler))
         return FALSE;
 
@@ -98,14 +96,6 @@ bool32 CanDynamax(enum BattlerId battler)
 
     // Check if AI battler is intended to Dynamaxed.
     if (!ShouldTrainerBattlerUseGimmick(battler, GIMMICK_DYNAMAX))
-        return FALSE;
-
-    // Check if battler has another gimmick active.
-    if (!HasActiveGimmick(battler, GIMMICK_NONE))
-        return FALSE;
-
-    // Check if battler is holding a Z-Crystal or Mega Stone.
-    if (!TESTING && (holdEffect == HOLD_EFFECT_Z_CRYSTAL || holdEffect == HOLD_EFFECT_MEGA_STONE))  // tests make this check already
         return FALSE;
 
     // TODO: Cannot Dynamax in a Max Raid if you don't have Dynamax Energy.

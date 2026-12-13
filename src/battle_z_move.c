@@ -162,6 +162,7 @@ enum Move GetUsableZMove(enum BattlerId battler, enum Move move)
 void ActivateZMove(enum BattlerId battler)
 {
     SetActiveGimmick(battler, GIMMICK_Z_MOVE);
+    SetGimmickAsActivated(battler, GIMMICK_Z_MOVE);
 }
 
 bool32 IsViableZMove(enum BattlerId battler, enum Move move)

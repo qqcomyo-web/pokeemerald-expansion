@@ -1944,7 +1944,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             ADJUST_SCORE(-10);
         else if (aiData->abilities[battlerDef] == ABILITY_SUCTION_CUPS)
             ADJUST_SCORE(-10);
-        else if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        else if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             ADJUST_SCORE(-10);
         break;
     case EFFECT_LIGHT_SCREEN:
@@ -1966,7 +1966,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
     case EFFECT_OHKO:
         if (!ShouldTryOHKO(battlerAtk, battlerDef, aiData->abilities[battlerAtk], aiData->abilities[battlerDef], move))
             ADJUST_SCORE(-10);
-        else if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        else if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             ADJUST_SCORE(-10);
         break;
     case EFFECT_MIST:
@@ -2030,7 +2030,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             ADJUST_SCORE(-3);
         break;
     case EFFECT_DISABLE:
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             ADJUST_SCORE(-10);
         else if (gBattleMons[battlerDef].volatiles.disableTimer == 0
             && (B_MENTAL_HERB < GEN_5 || aiData->holdEffects[battlerDef] != HOLD_EFFECT_MENTAL_HERB)
@@ -2052,7 +2052,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         }
         break;
     case EFFECT_ENCORE:
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             ADJUST_SCORE(-10);
         else if (gBattleMons[battlerDef].volatiles.encoreTimer == 0
             && (B_MENTAL_HERB < GEN_5 || aiData->holdEffects[battlerDef] != HOLD_EFFECT_MENTAL_HERB)
@@ -2247,7 +2247,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         }
         break;
     case EFFECT_TORMENT:
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             ADJUST_SCORE(-10);
         else if (gBattleMons[battlerDef].volatiles.torment
           || DoesPartnerHaveSameMoveEffect(GetPartnerBattler(battlerAtk), battlerDef, move, aiData->partnerMove))
@@ -2474,7 +2474,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             ADJUST_SCORE(-10);
         if (gBattleMons[battlerAtk].volatiles.destinyBond)
             ADJUST_SCORE(-10);
-        else if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        else if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             ADJUST_SCORE(-10);
         break;
     case EFFECT_HEAL_BELL:
@@ -2946,7 +2946,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
         break;
     }
     case EFFECT_THIRD_TYPE:
-        if (IS_BATTLER_OF_TYPE(battlerDef, GetMoveArgType(move)) || PartnerMoveIsSameAsAttacker(GetPartnerBattler(battlerAtk), battlerDef, move, aiData->partnerMove) || GetActiveGimmick(battlerDef) == GIMMICK_TERA)
+        if (IS_BATTLER_OF_TYPE(battlerDef, GetMoveArgType(move)) || PartnerMoveIsSameAsAttacker(GetPartnerBattler(battlerAtk), battlerDef, move, aiData->partnerMove) || HasActiveGimmick(battlerDef, GIMMICK_TERA))
             ADJUST_SCORE(-10);
         break;
     case EFFECT_HEAL_PULSE: // and floral healing
@@ -3017,7 +3017,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             {
                 ADJUST_SCORE(-10);
             }
-            else if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+            else if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             {
                 ADJUST_SCORE(-10);
             }
@@ -4017,7 +4017,7 @@ static s32 AI_DoubleBattle(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             case EFFECT_OVERWRITE_TYPE:
                 if (atkPartnerAbility == ABILITY_WONDER_GUARD
                  && !IS_BATTLER_OF_TYPE(battlerAtkPartner, GetMoveArgType(move))
-                 && GetActiveGimmick(battlerAtkPartner) != GIMMICK_TERA)
+                 && !HasActiveGimmick(battlerAtkPartner, GIMMICK_TERA))
                 {
                     RETURN_SCORE_PLUS(WEAK_EFFECT);
                 }
@@ -4585,7 +4585,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
     bool32 moveTargetsBothOpponents = hasTwoOpponents && (IsSpreadMove(moveTarget) || moveTarget == TARGET_ALL_BATTLERS || moveTarget == TARGET_FIELD);
 
     // The AI should understand that while Dynamaxed, status moves function like Protect.
-    if (GetActiveGimmick(battlerAtk) == GIMMICK_DYNAMAX && GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+    if (HasActiveGimmick(battlerAtk, GIMMICK_DYNAMAX) && GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
     {
         move = MOVE_MAX_GUARD;
         moveEffect = EFFECT_PROTECT;
@@ -4806,7 +4806,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         if ((IsSoundMove(move) && aiData->abilities[battlerDef] == ABILITY_SOUNDPROOF)
           || aiData->abilities[battlerDef] == ABILITY_SUCTION_CUPS)
             break;
-        else if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        else if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             break;
         score += AI_TryToClearStats(battlerAtk, battlerDef, moveTargetsBothOpponents);
         break;
@@ -4896,7 +4896,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         }
         break;
     case EFFECT_OHKO:
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             break;
         else if (gBattleMons[battlerAtk].volatiles.battlerWithSureHit == battlerDef + 1)
             ADJUST_SCORE(BEST_EFFECT);
@@ -4982,7 +4982,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
             ADJUST_SCORE(BEST_EFFECT);
         break;
     case EFFECT_DISABLE:
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             break;
         else if (gBattleMons[battlerDef].volatiles.disableTimer == 0
         && (aiData->lastUsedMove[battlerDef] != MOVE_NONE)
@@ -4995,7 +4995,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
         break;
     case EFFECT_ENCORE:
     {
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             break;
 
         bool32 encourage = gBattleMoveEffects[GetMoveEffect(aiData->lastUsedMove[battlerDef])].encourageEncore;
@@ -5027,7 +5027,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
             ADJUST_SCORE(GOOD_EFFECT);
         break;
     case EFFECT_DESTINY_BOND:
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             break;
         else if (AI_IsFaster(battlerAtk, battlerDef, move, predictedMove, CONSIDER_PRIORITY) && CanTargetFaintAi(battlerDef, battlerAtk))
             ADJUST_SCORE(GOOD_EFFECT);
@@ -5392,7 +5392,7 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
             }
             break;
         case HOLD_EFFECT_EJECT_BUTTON:
-            //if (!IsRaidBattle() && GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX && gNewBS->dynamaxData.timer[battlerDef] > 1 &&
+            //if (!IsRaidBattle() && HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX) && gNewBS->dynamaxData.timer[battlerDef] > 1 &&
             if (HasDamagingMove(battlerAtk)
              || (hasPartner && HasDamagingMove(GetPartnerBattler(battlerAtk))))
             {

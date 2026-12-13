@@ -5762,10 +5762,10 @@ enum Obedience GetAttackerObedienceForAction(void)
         return OBEYS;
 
     //  Clear the Z-Move flags if the battler is disobedient as to not waste the Z-Move
-    if (GetActiveGimmick(gBattlerAttacker) == GIMMICK_Z_MOVE)
+    if (HasActiveGimmick(gBattlerAttacker, GIMMICK_Z_MOVE))
     {
         gBattleStruct->gimmick.activated[gBattlerAttacker][GIMMICK_Z_MOVE] = FALSE;
-        gBattleStruct->gimmick.activeGimmick[GetBattlerSide(gBattlerAttacker)][gBattlerPartyIndexes[gBattlerAttacker]] = GIMMICK_NONE;
+        ClearActiveGimmick(gBattlerAttacker, GIMMICK_Z_MOVE);
     }
 
     // is not obedient

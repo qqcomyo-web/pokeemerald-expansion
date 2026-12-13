@@ -201,7 +201,7 @@ void UndoDynamax(enum BattlerId battler)
     }
 
     // Makes sure there are no Dynamax flags set, including on switch / faint.
-    SetActiveGimmick(battler, GIMMICK_NONE);
+    ClearActiveGimmick(battler, GIMMICK_DYNAMAX);
 
     // Undo form change if needed.
     if (IsGigantamaxed(battler))

@@ -13,6 +13,7 @@
 #include "battle_setup.h"
 #include "battle_z_move.h"
 #include "battle_gimmick.h"
+#include "battle_dynamax.h"
 #include "battle_script_commands.h"
 #include "battle_hold_effects.h"
 #include "battle_main.h"
@@ -8661,6 +8662,10 @@ bool32 CanMegaEvolve(enum BattlerId battler)
     if (!TESTING
         && (position == B_POSITION_PLAYER_LEFT || (!HasAnyBattleFlags(BATTLE_TYPE_MULTI) && position == B_POSITION_PLAYER_RIGHT))
         && !HasPlayerUnlockedGimmick(GIMMICK_MEGA))
+        return FALSE;
+
+    // Mega Evolution may coexist with ordinary Dynamax, but not with an active Gigantamax form.
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) && IsGigantamaxed(battler))
         return FALSE;
 
     // Check if Trainer has already Mega Evolved.

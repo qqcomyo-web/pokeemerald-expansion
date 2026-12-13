@@ -8691,8 +8691,8 @@ bool32 CanUltraBurst(enum BattlerId battler)
     if (HasTrainerUsedGimmick(battler, GIMMICK_ULTRA_BURST))
         return FALSE;
 
-    // Check if battler has another gimmick active.
-    if (!HasActiveGimmick(battler, GIMMICK_NONE))
+    // Ultra Burst remains mutually exclusive with the other gimmicks.
+    if (GetActiveGimmick(battler) != GIMMICK_NONE)
         return FALSE;
 
     // Check if mon is currently held by Sky Drop

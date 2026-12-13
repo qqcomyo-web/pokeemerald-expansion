@@ -130,7 +130,7 @@ bool32 CanUseZMove(enum BattlerId battler)
         return FALSE;
 
     // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE && GetActiveGimmick(battler) != GIMMICK_ULTRA_BURST)
+    if (!HasActiveGimmick(battler, GIMMICK_NONE) && !HasActiveGimmick(battler, GIMMICK_ULTRA_BURST))
         return FALSE;
 
     // Check if battler isn't holding a Z-Crystal.

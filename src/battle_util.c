@@ -4687,6 +4687,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 {
                     gBattleStruct->gimmick.toActivate &= ~(1u << battler);
                     gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
+                    gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
                 }
 
                 struct Volatiles *vol = &gBattleMons[battler].volatiles;

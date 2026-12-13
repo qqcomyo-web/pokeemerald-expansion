@@ -98,7 +98,7 @@ bool32 CanTerastallize(enum BattlerId battler)
         return FALSE;
 
     // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE)
+    if (!HasActiveGimmick(battler, GIMMICK_NONE))
         return FALSE;
 
     // Check if battler is holding a Z-Crystal or Mega Stone.
@@ -138,7 +138,7 @@ uq4_12_t GetTeraMultiplier(struct DamageContext *ctx)
     enum Type teraType = GetBattlerTeraType(ctx->battlerAtk);
 
     // Safety check.
-    if (GetActiveGimmick(ctx->battlerAtk) != GIMMICK_TERA)
+    if (!HasActiveGimmick(ctx->battlerAtk, GIMMICK_TERA))
         return UQ_4_12(1.0);
 
     // Stellar-type checks.

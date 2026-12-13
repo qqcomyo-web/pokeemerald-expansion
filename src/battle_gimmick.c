@@ -39,25 +39,28 @@ bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
     u32 usedKinds = 0;
     enum BattlerId i;
     enum Gimmick j;
+    enum Gimmick requestedKind = (gimmick == GIMMICK_ULTRA_BURST) ? GIMMICK_Z_MOVE : gimmick;
 
     if (gimmick == GIMMICK_NONE || gimmick >= GIMMICKS_COUNT)
         return FALSE;
 
     // The whole battle may use at most two distinct gimmick kinds, and each kind only once.
+    // Ultra Burst is grouped with Z-Moves as part of the Z-Power system.
     for (i = 0; i < gBattlersCount; ++i)
     {
         for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
         {
             if (gBattleStruct->gimmick.activated[i][j])
             {
-                if (j == gimmick)
+                enum Gimmick usedKind = (j == GIMMICK_ULTRA_BURST) ? GIMMICK_Z_MOVE : j;
+                if (usedKind == requestedKind)
                     return FALSE;
-                usedKinds |= 1u << j;
+                usedKinds |= 1u << usedKind;
             }
         }
     }
 
-    if (!(usedKinds & (1u << gimmick)) && __builtin_popcount(usedKinds) >= 2)
+    if (!(usedKinds & (1u << requestedKind)) && __builtin_popcount(usedKinds) >= 2)
         return FALSE;
 
     return gGimmicksInfo[gimmick].CanActivate != NULL && gGimmicksInfo[gimmick].CanActivate(battler);

@@ -4042,7 +4042,11 @@ static void HandleTurnActionSelectionState(void)
                         RecordedBattle_ClearBattlerAction(GetPartnerBattler(battler), 3);
                     }
 
-                    gBattleStruct->gimmick.toActivate &= ~((1u << GetPartnerPosition(GetBattlerPosition(battler))));
+                    {
+                        enum BattlerId partner = GetPartnerBattler(battler);
+                        gBattleStruct->gimmick.toActivate &= ~(1u << partner);
+                        gBattleStruct->gimmick.pendingGimmicks[partner] = 0;
+                    }
                     BtlController_EmitEndBounceEffect(battler, B_COMM_TO_CONTROLLER);
                     MarkBattlerForControllerExec(battler);
                     return;

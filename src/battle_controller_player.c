@@ -911,6 +911,7 @@ void HandleInputChooseMove(enum BattlerId battler)
                 gBattleStruct->gimmick.selectedGimmicks[battler] |= bit;
 
             gBattleStruct->gimmick.playerSelect = (gBattleStruct->gimmick.selectedGimmicks[battler] != 0);
+            ReloadMoveNames(battler);
             if (gBattleStruct->gimmick.triggerSpriteId != 0xFF)
                 ChangeGimmickTriggerSprite(gBattleStruct->gimmick.triggerSpriteId,
                     (gBattleStruct->gimmick.selectedGimmicks[battler] & bit) != 0);
@@ -1008,8 +1009,6 @@ void HandleInputChooseMove(enum BattlerId battler)
 
                 if (next != GIMMICK_NONE)
                     gBattleStruct->gimmick.usableGimmick[battler] = next;
-                else
-                    gBattleStruct->gimmick.playerSelect = FALSE;
             }
 
             if (next != GIMMICK_NONE || !gBattleStruct->gimmick.playerSelect)
@@ -1027,7 +1026,7 @@ void HandleInputChooseMove(enum BattlerId battler)
 
 static void ReloadMoveNames(enum BattlerId battler)
 {
-    if (gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE && gBattleStruct->zmove.viable && !gBattleStruct->zmove.viewing)
+    if (IsGimmickSelected(battler, GIMMICK_Z_MOVE) && gBattleStruct->zmove.viable && !gBattleStruct->zmove.viewing)
     {
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
         MoveSelectionDisplayZMove(GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]), battler);

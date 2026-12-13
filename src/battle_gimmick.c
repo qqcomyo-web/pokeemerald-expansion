@@ -37,6 +37,7 @@ void AssignUsableGimmicks(void)
 bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
 {
     u32 usedKinds = 0;
+    u32 usedKindCount = 0;
     enum BattlerId i;
     enum Gimmick j;
     enum Gimmick requestedKind = (gimmick == GIMMICK_ULTRA_BURST) ? GIMMICK_Z_MOVE : gimmick;
@@ -60,7 +61,13 @@ bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
         }
     }
 
-    if (!(usedKinds & (1u << requestedKind)) && __builtin_popcount(usedKinds) >= 2)
+    for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+    {
+        if (usedKinds & (1u << j))
+            usedKindCount++;
+    }
+
+    if (!(usedKinds & (1u << requestedKind)) && usedKindCount >= 2)
         return FALSE;
 
     return gGimmicksInfo[gimmick].CanActivate != NULL && gGimmicksInfo[gimmick].CanActivate(battler);
@@ -94,7 +101,7 @@ void SetActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
         *secondary = gimmick;
 }
 
-// Returns the first active gimmick for legacy callers.
+// Returns an active gimmick using priority for legacy callers that expect one value.
 enum Gimmick GetActiveGimmick(enum BattlerId battler)
 {
     u8 primary = gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];

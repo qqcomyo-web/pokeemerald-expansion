@@ -75,9 +75,12 @@ bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
         return FALSE;
 
     // Ultra Burst remains exclusive with every other gimmick, as in the original expansion rules.
-    if (gimmick == GIMMICK_ULTRA_BURST && gBattleStruct->gimmick.selectedGimmicks[battler] != 0)
+    if (gimmick == GIMMICK_ULTRA_BURST
+        && gBattleStruct->gimmick.selectedGimmicks[battler] != 0
+        && !(gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << GIMMICK_ULTRA_BURST)))
         return FALSE;
-    if (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << GIMMICK_ULTRA_BURST))
+    if (gimmick != GIMMICK_ULTRA_BURST
+        && (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << GIMMICK_ULTRA_BURST)))
         return FALSE;
 
     // A single Pokemon may select two different gimmicks for the same turn.

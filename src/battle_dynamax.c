@@ -101,7 +101,7 @@ bool32 CanDynamax(enum BattlerId battler)
         return FALSE;
 
     // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE)
+    if (!HasActiveGimmick(battler, GIMMICK_NONE))
         return FALSE;
 
     // Check if battler is holding a Z-Crystal or Mega Stone.
@@ -141,7 +141,7 @@ void ApplyDynamaxHPMultiplier(struct Pokemon* mon)
 // Returns the non-Dynamax HP of a Pokemon.
 u32 GetNonDynamaxHP(enum BattlerId battler)
 {
-    if (GetActiveGimmick(battler) != GIMMICK_DYNAMAX || HasShedinjaHPHandling(gBattleMons[battler].species))
+    if (!HasActiveGimmick(battler, GIMMICK_DYNAMAX) || HasShedinjaHPHandling(gBattleMons[battler].species))
         return gBattleMons[battler].hp;
 
     struct Pokemon *mon = GetBattlerMon(battler);
@@ -153,7 +153,7 @@ u32 GetNonDynamaxHP(enum BattlerId battler)
 // Returns the non-Dynamax Max HP of a Pokemon.
 u32 GetNonDynamaxMaxHP(enum BattlerId battler)
 {
-    if (GetActiveGimmick(battler) != GIMMICK_DYNAMAX || HasShedinjaHPHandling(gBattleMons[battler].species))
+    if (!HasActiveGimmick(battler, GIMMICK_DYNAMAX) || HasShedinjaHPHandling(gBattleMons[battler].species))
         return gBattleMons[battler].maxHP;
 
     struct Pokemon *mon = GetBattlerMon(battler);
@@ -191,7 +191,7 @@ void ActivateDynamax(enum BattlerId battler)
 void UndoDynamax(enum BattlerId battler)
 {
     // Revert HP if battler is still Dynamaxed.
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX)
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX))
     {
         struct Pokemon *mon = GetBattlerMon(battler);
         uq4_12_t mult = GetDynamaxLevelHPMultiplier(GetMonData(mon, MON_DATA_DYNAMAX_LEVEL), TRUE);

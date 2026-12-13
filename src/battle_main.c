@@ -5523,7 +5523,9 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
     enum Species species;
     enum Item heldItem;
     enum Type types[3];
-    enum Gimmick gimmick = GIMMICK_NONE;
+    bool32 isTera = FALSE;
+    bool32 isZMove = FALSE;
+    bool32 isDynamax = FALSE;
 
     if (state == MON_IN_BATTLE)
     {
@@ -5533,7 +5535,9 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         species = gBattleMons[battler].species;
         heldItem = gBattleMons[battler].item;
         GetBattlerTypes(battler, FALSE, types);
-        gimmick = GetActiveGimmick(battler);
+        isTera = HasActiveGimmick(battler, GIMMICK_TERA);
+        isZMove = HasActiveGimmick(battler, GIMMICK_Z_MOVE);
+        isDynamax = HasActiveGimmick(battler, GIMMICK_DYNAMAX);
     }
     else
     {
@@ -5544,7 +5548,6 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         types[0] = GetSpeciesType(species, 0);
         types[1] = GetSpeciesType(species, 1);
         types[2] = TYPE_MYSTERY;
-        gimmick = GIMMICK_NONE;
     }
 
     switch (moveEffect)
@@ -5626,12 +5629,12 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
             return GetItemSecondaryId(heldItem);
         break;
     case EFFECT_REVELATION_DANCE:
-        if (gimmick != GIMMICK_Z_MOVE)
+        if (!isZMove)
         {
             if (state == MON_IN_BATTLE)
             {
                 enum Type teraType;
-                if (gimmick == GIMMICK_TERA && ((teraType = GetMonData(mon, MON_DATA_TERA_TYPE)) != TYPE_STELLAR))
+                if (isTera && ((teraType = GetMonData(mon, MON_DATA_TERA_TYPE)) != TYPE_STELLAR))
                     return teraType;
                 if (types[0] != TYPE_MYSTERY && !(gBattleMons[battler].volatiles.roostActive && types[0] == TYPE_FLYING))
                     return types[0];
@@ -5704,7 +5707,7 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         }
         break;
     case EFFECT_TERA_BLAST:
-        if (gimmick == GIMMICK_TERA)
+        if (isTera)
             return GetMonData(mon, MON_DATA_TERA_TYPE);
         break;
     case EFFECT_TERA_STARSTORM:
@@ -5731,8 +5734,8 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
     }
     else if (moveType == TYPE_NORMAL
           && ability != ABILITY_NORMALIZE
-          && gimmick != GIMMICK_DYNAMAX
-          && gimmick != GIMMICK_Z_MOVE)
+          && !isDynamax
+          && !isZMove)
     {
         enum Type ateType = TrySetAteType(move, battler, ability);
         if (ateType != TYPE_NONE && state == MON_IN_BATTLE)
@@ -5745,9 +5748,9 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
           && moveEffect != EFFECT_HIDDEN_POWER
           && moveEffect != EFFECT_WEATHER_BALL
           && ability == ABILITY_NORMALIZE
-          && gimmick != GIMMICK_Z_MOVE)
+          && !isZMove)
     {
-        if (state == MON_IN_BATTLE && gimmick != GIMMICK_DYNAMAX)
+        if (state == MON_IN_BATTLE && !isDynamax)
             gBattleStruct->battlerState[battler].ateBoost = TRUE;
         return TYPE_NORMAL;
     }

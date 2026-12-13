@@ -4420,7 +4420,7 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
         speed /= 2;
     else if (holdEffect == HOLD_EFFECT_IRON_BALL)
         speed /= 2;
-    else if (holdEffect == HOLD_EFFECT_CHOICE_SCARF && GetActiveGimmick(battler) != GIMMICK_DYNAMAX)
+    else if (holdEffect == HOLD_EFFECT_CHOICE_SCARF && !HasActiveGimmick(battler, GIMMICK_DYNAMAX))
         speed = (speed * 150) / 100;
     else if (holdEffect == HOLD_EFFECT_QUICK_POWDER && gBattleMons[battler].species == SPECIES_DITTO && !(gBattleMons[battler].volatiles.transformed))
         speed *= 2;
@@ -4461,13 +4461,13 @@ s32 GetBattleMovePriority(enum BattlerId battler, enum Ability ability, enum Mov
 {
     s32 priority = 0;
 
-    if (GetActiveGimmick(battler) == GIMMICK_Z_MOVE && !IsBattleMoveStatus(move))
+    if (HasActiveGimmick(battler, GIMMICK_Z_MOVE) && !IsBattleMoveStatus(move))
         move = GetUsableZMove(battler, move);
 
     priority = GetMovePriority(move);
 
     // Max Guard check
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX && GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) && GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
         return GetMovePriority(MOVE_MAX_GUARD);
 
     if (gProtectStructs[battler].quash)
@@ -4487,7 +4487,7 @@ s32 GetBattleMovePriority(enum BattlerId battler, enum Ability ability, enum Mov
     }
     else if (GetMoveEffect(move) == EFFECT_GRASSY_GLIDE
           && IsGrassyTerrainAffected(battler, ability, GetBattlerHoldEffect(battler), gFieldTimers.terrain)
-          && GetActiveGimmick(gBattlerAttacker) != GIMMICK_DYNAMAX && !IsGimmickSelected(battler, GIMMICK_DYNAMAX))
+          && !HasActiveGimmick(gBattlerAttacker, GIMMICK_DYNAMAX) && !IsGimmickSelected(battler, GIMMICK_DYNAMAX))
     {
         priority++;
     }
@@ -5050,7 +5050,7 @@ static void RunTurnActionsFunctions(void)
     }
 
     // Z-move slides appear right before move instead of at the beginning of turn like other gimmicks
-    if (GetActiveGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]) == GIMMICK_Z_MOVE && TryTrainerSlideGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]))
+    if (HasActiveGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber], GIMMICK_Z_MOVE) && TryTrainerSlideGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]))
         return;
 
     sTurnActionsFuncsTable[gCurrentActionFuncId]();
@@ -5472,7 +5472,7 @@ enum Type TrySetAteType(enum Move move, enum BattlerId battlerAtk, enum Ability 
     switch (GetMoveEffect(move))
     {
     case EFFECT_TERA_BLAST:
-        if (GetActiveGimmick(battlerAtk) == GIMMICK_TERA)
+        if (HasActiveGimmick(battlerAtk, GIMMICK_TERA))
             return ateType;
         break;
     case EFFECT_TERA_STARSTORM:

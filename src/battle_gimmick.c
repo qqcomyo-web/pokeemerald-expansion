@@ -95,10 +95,13 @@ void SetActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
         *primary = GIMMICK_NONE;
         *secondary = GIMMICK_NONE;
     }
-    else if (*primary == GIMMICK_NONE)
-        *primary = gimmick;
-    else if (*primary != gimmick && *secondary == GIMMICK_NONE)
-        *secondary = gimmick;
+    else if (*primary != gimmick && *secondary != gimmick)
+    {
+        if (*primary == GIMMICK_NONE)
+            *primary = gimmick;
+        else if (*secondary == GIMMICK_NONE)
+            *secondary = gimmick;
+    }
 }
 
 // Returns an active gimmick using priority for legacy callers that expect one value.

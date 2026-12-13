@@ -1,5 +1,9 @@
 name: Dual Gimmicks Emerald Build
 
+concurrency:
+  group: dual-gimmicks-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:

@@ -4684,7 +4684,10 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
                 gBattleStruct->battlerState[partner].commanderSpecies = gBattleMons[battler].species;
                 gBattleMons[battler].volatiles.semiInvulnerable = STATE_COMMANDER;
                 if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_NONE)
+                {
                     gBattleStruct->gimmick.toActivate &= ~(1u << battler);
+                    gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
+                }
 
                 struct Volatiles *vol = &gBattleMons[battler].volatiles;
                 if (vol->confusionTimer > 0 && vol->confusionTimer != PERMANENT_VOLATILE)

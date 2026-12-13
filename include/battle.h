@@ -482,6 +482,8 @@ struct BattleGimmickData
 {
     u8 usableGimmick[MAX_BATTLERS_COUNT];                // currently highlighted gimmick for each battler
     u8 availableGimmicks[MAX_BATTLERS_COUNT];             // bitfield of all gimmicks currently available to each battler
+    u8 selectedGimmicks[MAX_BATTLERS_COUNT];               // up to two gimmicks selected for the current move
+    u8 pendingGimmicks[MAX_BATTLERS_COUNT];                // selected gimmicks waiting to activate before the move
     bool8 playerSelect;                                  // used to toggle trigger and update battle UI
     u8 triggerSpriteId;
     u8 indicatorSpriteId[MAX_BATTLERS_COUNT];

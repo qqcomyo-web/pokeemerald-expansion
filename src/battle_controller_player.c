@@ -490,7 +490,7 @@ void HandleInputChooseTarget(enum BattlerId battler)
         PlaySE(SE_SELECT);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-        if (gBattleStruct->gimmick.playerSelect == 1 && gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE)
+        if (IsGimmickSelected(battler, GIMMICK_Z_MOVE))
         {
             gBattleStruct->gimmick.playerSelect = 0;
             gBattleStruct->zmove.viewing = TRUE;

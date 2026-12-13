@@ -827,6 +827,8 @@ void HandleInputChooseMove(enum BattlerId battler)
         }
         else
         {
+            gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+            gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
             HideGimmickTriggerSprite();
             BtlController_Complete(battler);

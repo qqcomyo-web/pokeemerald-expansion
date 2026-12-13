@@ -4,6 +4,7 @@
 #define DYNAMAX_TURNS_COUNT 3
 
 bool32 CanDynamax(enum BattlerId battler);
+bool32 HasGigantamaxFactor(enum BattlerId battler);
 bool32 IsGigantamaxed(enum BattlerId battler);
 void ApplyDynamaxHPMultiplier(struct Pokemon *mon);
 void ActivateDynamax(enum BattlerId battler);

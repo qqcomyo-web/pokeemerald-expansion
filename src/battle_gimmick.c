@@ -23,6 +23,8 @@ void AssignUsableGimmicks(void)
     {
         gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_NONE;
         gBattleStruct->gimmick.availableGimmicks[battler] = 0;
+        gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+        gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
         for (enum Gimmick gimmick = GIMMICK_MEGA; gimmick < GIMMICKS_COUNT; ++gimmick)
         {
             if (CanActivateGimmick(battler, gimmick))
@@ -72,6 +74,24 @@ bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
     if (!(usedKinds & (1u << requestedKind)) && usedKindCount >= 2)
         return FALSE;
 
+    // A single Pokemon may select two different gimmicks for the same turn.
+    // Do not allow a third selection, or the Mega + Gigantamax combination.
+    {
+        u8 selected = gBattleStruct->gimmick.selectedGimmicks[battler];
+        u32 selectedCount = 0;
+        for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+        {
+            if (selected & (1u << j))
+                selectedCount++;
+        }
+        if (!(selected & (1u << gimmick)) && selectedCount >= 2)
+            return FALSE;
+        if (CanBecomeGigantamax(battler)
+            && (((gimmick == GIMMICK_MEGA) && (selected & (1u << GIMMICK_DYNAMAX)))
+             || ((gimmick == GIMMICK_DYNAMAX) && (selected & (1u << GIMMICK_MEGA)))))
+            return FALSE;
+    }
+
     return gGimmicksInfo[gimmick].CanActivate != NULL && gGimmicksInfo[gimmick].CanActivate(battler);
 }
 
@@ -80,9 +100,9 @@ bool32 IsGimmickSelected(enum BattlerId battler, enum Gimmick gimmick)
 {
     // There's no player select in tests, but some gimmicks need to test choice before they are fully activated.
     #if TESTING
-    return (gBattleStruct->gimmick.toActivate & (1u << battler)) && gBattleStruct->gimmick.usableGimmick[battler] == gimmick;
+    return (gBattleStruct->gimmick.toActivate & (1u << battler)) && (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gimmick));
     #else
-    return gBattleStruct->gimmick.usableGimmick[battler] == gimmick && gBattleStruct->gimmick.playerSelect;
+    return (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gimmick)) != 0;
     #endif
 }
 

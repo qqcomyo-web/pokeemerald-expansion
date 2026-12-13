@@ -169,7 +169,9 @@ bool32 IsViableZMove(enum BattlerId battler, enum Move move)
 
     item = gBattleMons[battler].item;
 
-    if (!IsGimmickSelected(battler, GIMMICK_Z_MOVE))
+    // Players must explicitly select Z-Power; the AI continues to use the assigned gimmick.
+    if ((IsOnPlayerSide(battler) && !IsGimmickSelected(battler, GIMMICK_Z_MOVE))
+        || (!IsOnPlayerSide(battler) && gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_Z_MOVE))
         return FALSE;
 
     for (moveSlotIndex = 0; moveSlotIndex < MAX_MON_MOVES; moveSlotIndex++)

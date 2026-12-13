@@ -113,7 +113,7 @@ bool32 HasActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
 {
     u8 primary = gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
     u8 secondary = gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
-    return primary == gimmick || secondary == gimmick;
+    return gimmick != GIMMICK_NONE && (primary == gimmick || secondary == gimmick);
 }
 
 // Clears only the requested gimmick, preserving a different active gimmick.

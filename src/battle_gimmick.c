@@ -53,13 +53,49 @@ bool32 IsGimmickSelected(enum BattlerId battler, enum Gimmick gimmick)
 // Sets a battler as having a gimmick active using their party index.
 void SetActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
 {
-    gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]] = gimmick;
+    u8 *primary = &gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 *secondary = &gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+
+    if (gimmick == GIMMICK_NONE)
+    {
+        *primary = GIMMICK_NONE;
+        *secondary = GIMMICK_NONE;
+    }
+    else if (*primary == GIMMICK_NONE)
+        *primary = gimmick;
+    else if (*primary != gimmick && *secondary == GIMMICK_NONE)
+        *secondary = gimmick;
 }
 
-// Returns a battler's active gimmick, if any.
+// Returns the first active gimmick for legacy callers.
 enum Gimmick GetActiveGimmick(enum BattlerId battler)
 {
-    return gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 primary = gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 secondary = gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    return primary != GIMMICK_NONE ? primary : secondary;
+}
+
+// Returns whether the battler currently has the specified gimmick active.
+bool32 HasActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
+{
+    u8 primary = gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 secondary = gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    return primary == gimmick || secondary == gimmick;
+}
+
+// Clears only the requested gimmick, preserving a different active gimmick.
+void ClearActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
+{
+    u8 *primary = &gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 *secondary = &gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+
+    if (*primary == gimmick)
+    {
+        *primary = *secondary;
+        *secondary = GIMMICK_NONE;
+    }
+    else if (*secondary == gimmick)
+        *secondary = GIMMICK_NONE;
 }
 
 bool32 ShouldTrainerBattlerUseGimmick(enum BattlerId battler, enum Gimmick gimmick)

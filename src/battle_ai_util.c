@@ -932,13 +932,13 @@ struct SimulatedDamage AI_CalcDamage(struct AiCalcValues *aiCalc, enum BattlerId
     }
 
     // Temporarily enable gimmicks for damage calcs if planned
-    if (aiCalc->gimmickAtk != GIMMICK_NONE && HasActiveGimmick(battlerAtk, GIMMICK_NONE))
+    if (aiCalc->gimmickAtk != GIMMICK_NONE && !HasActiveGimmick(battlerAtk, aiCalc->gimmickAtk))
     {
         toggledGimmickAtk = TRUE;
         SetActiveGimmick(battlerAtk, aiCalc->gimmickAtk);
     }
 
-    if (aiCalc->gimmickDef != GIMMICK_NONE && HasActiveGimmick(battlerDef, GIMMICK_NONE))
+    if (aiCalc->gimmickDef != GIMMICK_NONE && !HasActiveGimmick(battlerDef, aiCalc->gimmickDef))
     {
         toggledGimmickDef = TRUE;
         SetActiveGimmick(battlerDef, aiCalc->gimmickDef);

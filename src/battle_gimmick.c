@@ -74,6 +74,12 @@ bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
     if (!(usedKinds & (1u << requestedKind)) && usedKindCount >= 2)
         return FALSE;
 
+    // Ultra Burst remains exclusive with every other gimmick, as in the original expansion rules.
+    if (gimmick == GIMMICK_ULTRA_BURST && gBattleStruct->gimmick.selectedGimmicks[battler] != 0)
+        return FALSE;
+    if (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << GIMMICK_ULTRA_BURST))
+        return FALSE;
+
     // A single Pokemon may select two different gimmicks for the same turn.
     // Do not allow a third selection, or the Mega + Gigantamax combination.
     {
@@ -110,7 +116,9 @@ bool32 IsGimmickSelected(enum BattlerId battler, enum Gimmick gimmick)
 {
     // There's no player select in tests, but some gimmicks need to test choice before they are fully activated.
     #if TESTING
-    return (gBattleStruct->gimmick.toActivate & (1u << battler)) && (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gimmick));
+    return (gBattleStruct->gimmick.toActivate & (1u << battler))
+        && ((gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gimmick))
+            || gBattleStruct->gimmick.usableGimmick[battler] == gimmick);
     #else
     return (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gimmick)) != 0;
     #endif

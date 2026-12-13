@@ -68,8 +68,6 @@ bool32 IsTeraOrbCharged(void)
 // Returns whether a battler can Terastallize.
 bool32 CanTerastallize(enum BattlerId battler)
 {
-    enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
-
     if (gBattleMons[battler].volatiles.transformed && GetBaseSpecies(gBattleMons[battler].species) == SPECIES_TERAPAGOS)
         return FALSE;
 
@@ -95,14 +93,6 @@ bool32 CanTerastallize(enum BattlerId battler)
 
     // Check if AI battler is intended to Terastallize.
     if (!ShouldTrainerBattlerUseGimmick(battler, GIMMICK_TERA))
-        return FALSE;
-
-    // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE)
-        return FALSE;
-
-    // Check if battler is holding a Z-Crystal or Mega Stone.
-    if (!TESTING && (holdEffect == HOLD_EFFECT_Z_CRYSTAL || holdEffect == HOLD_EFFECT_MEGA_STONE)) // tests make this check already
         return FALSE;
 
     // Every check passed!
@@ -138,7 +128,7 @@ uq4_12_t GetTeraMultiplier(struct DamageContext *ctx)
     enum Type teraType = GetBattlerTeraType(ctx->battlerAtk);
 
     // Safety check.
-    if (GetActiveGimmick(ctx->battlerAtk) != GIMMICK_TERA)
+    if (!HasActiveGimmick(ctx->battlerAtk, GIMMICK_TERA))
         return UQ_4_12(1.0);
 
     // Stellar-type checks.

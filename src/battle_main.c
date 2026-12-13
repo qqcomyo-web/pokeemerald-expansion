@@ -4042,7 +4042,12 @@ static void HandleTurnActionSelectionState(void)
                         RecordedBattle_ClearBattlerAction(GetPartnerBattler(battler), 3);
                     }
 
-                    gBattleStruct->gimmick.toActivate &= ~((1u << GetPartnerPosition(GetBattlerPosition(battler))));
+                    {
+                        enum BattlerId partner = GetPartnerBattler(battler);
+                        gBattleStruct->gimmick.toActivate &= ~(1u << partner);
+                        gBattleStruct->gimmick.pendingGimmicks[partner] = 0;
+                        gBattleStruct->gimmick.selectedGimmicks[partner] = 0;
+                    }
                     BtlController_EmitEndBounceEffect(battler, B_COMM_TO_CONTROLLER);
                     MarkBattlerForControllerExec(battler);
                     return;
@@ -4149,7 +4154,10 @@ static void HandleTurnActionSelectionState(void)
 
                             // Check to see if any gimmicks need to be prepared.
                             if (gBattleResources->bufferB[battler][2] & RET_GIMMICK)
+                            {
                                 gBattleStruct->gimmick.toActivate |= 1u << battler;
+                                gBattleStruct->gimmick.pendingGimmicks[battler] = gBattleStruct->gimmick.selectedGimmicks[battler];
+                            }
 
                             gBattleCommunication[battler]++;
 
@@ -4420,7 +4428,7 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
         speed /= 2;
     else if (holdEffect == HOLD_EFFECT_IRON_BALL)
         speed /= 2;
-    else if (holdEffect == HOLD_EFFECT_CHOICE_SCARF && GetActiveGimmick(battler) != GIMMICK_DYNAMAX)
+    else if (holdEffect == HOLD_EFFECT_CHOICE_SCARF && !HasActiveGimmick(battler, GIMMICK_DYNAMAX))
         speed = (speed * 150) / 100;
     else if (holdEffect == HOLD_EFFECT_QUICK_POWDER && gBattleMons[battler].species == SPECIES_DITTO && !(gBattleMons[battler].volatiles.transformed))
         speed *= 2;
@@ -4461,13 +4469,13 @@ s32 GetBattleMovePriority(enum BattlerId battler, enum Ability ability, enum Mov
 {
     s32 priority = 0;
 
-    if (GetActiveGimmick(battler) == GIMMICK_Z_MOVE && !IsBattleMoveStatus(move))
+    if (HasActiveGimmick(battler, GIMMICK_Z_MOVE) && !IsBattleMoveStatus(move))
         move = GetUsableZMove(battler, move);
 
     priority = GetMovePriority(move);
 
     // Max Guard check
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX && GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) && GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
         return GetMovePriority(MOVE_MAX_GUARD);
 
     if (gProtectStructs[battler].quash)
@@ -4487,7 +4495,7 @@ s32 GetBattleMovePriority(enum BattlerId battler, enum Ability ability, enum Mov
     }
     else if (GetMoveEffect(move) == EFFECT_GRASSY_GLIDE
           && IsGrassyTerrainAffected(battler, ability, GetBattlerHoldEffect(battler), gFieldTimers.terrain)
-          && GetActiveGimmick(gBattlerAttacker) != GIMMICK_DYNAMAX && !IsGimmickSelected(battler, GIMMICK_DYNAMAX))
+          && !HasActiveGimmick(gBattlerAttacker, GIMMICK_DYNAMAX) && !IsGimmickSelected(battler, GIMMICK_DYNAMAX))
     {
         priority++;
     }
@@ -4813,19 +4821,50 @@ static bool32 TryTrainerSlideGimmick(enum BattlerId battler)
 
 static bool32 TryActivateGimmick(enum BattlerId battler)
 {
+    if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && gProtectStructs[battler].noValidMoves)
+    {
+        gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
+        gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+        gBattleStruct->gimmick.toActivate &= ~(1u << battler);
+        return FALSE;
+    }
+
     if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && !(gProtectStructs[battler].noValidMoves))
     {
-        if (gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_Z_MOVE && TryTrainerSlideGimmick(battler))
+        // Preserve the legacy single-gimmick path used by automated battle tests.
+        if (gBattleStruct->gimmick.pendingGimmicks[battler] == 0
+            && gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_NONE)
+            gBattleStruct->gimmick.pendingGimmicks[battler] = 1u << gBattleStruct->gimmick.usableGimmick[battler];
+
+        for (enum Gimmick gimmick = GIMMICK_MEGA; gimmick < GIMMICKS_COUNT; ++gimmick)
         {
-            return TRUE;
+            u8 bit = 1u << gimmick;
+            if (!(gBattleStruct->gimmick.pendingGimmicks[battler] & bit))
+                continue;
+
+            // Recheck after earlier battlers or this battler's first gimmick may have consumed a slot.
+            gBattleStruct->gimmick.usableGimmick[battler] = gimmick;
+            if (!CanActivateGimmick(battler, gimmick))
+            {
+                gBattleStruct->gimmick.pendingGimmicks[battler] &= ~bit;
+                continue;
+            }
+
+            if (gimmick != GIMMICK_Z_MOVE && TryTrainerSlideGimmick(battler))
+                return TRUE;
+
+            gBattlerAttacker = gBattleScripting.battler = battler;
+            gBattleStruct->gimmick.pendingGimmicks[battler] &= ~bit;
+            if (gGimmicksInfo[gimmick].ActivateGimmick != NULL)
+            {
+                gGimmicksInfo[gimmick].ActivateGimmick(battler);
+                if (gBattleStruct->gimmick.pendingGimmicks[battler] == 0)
+                    gBattleStruct->gimmick.toActivate &= ~(1u << battler);
+                return TRUE;
+            }
         }
-        gBattlerAttacker = gBattleScripting.battler = battler;
+
         gBattleStruct->gimmick.toActivate &= ~(1u << battler);
-        if (gGimmicksInfo[gBattleStruct->gimmick.usableGimmick[battler]].ActivateGimmick != NULL)
-        {
-            gGimmicksInfo[gBattleStruct->gimmick.usableGimmick[battler]].ActivateGimmick(battler);
-            return TRUE;
-        }
     }
     return FALSE;
 }
@@ -5050,7 +5089,7 @@ static void RunTurnActionsFunctions(void)
     }
 
     // Z-move slides appear right before move instead of at the beginning of turn like other gimmicks
-    if (GetActiveGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]) == GIMMICK_Z_MOVE && TryTrainerSlideGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]))
+    if (HasActiveGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber], GIMMICK_Z_MOVE) && TryTrainerSlideGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]))
         return;
 
     sTurnActionsFuncsTable[gCurrentActionFuncId]();
@@ -5472,7 +5511,7 @@ enum Type TrySetAteType(enum Move move, enum BattlerId battlerAtk, enum Ability 
     switch (GetMoveEffect(move))
     {
     case EFFECT_TERA_BLAST:
-        if (GetActiveGimmick(battlerAtk) == GIMMICK_TERA)
+        if (HasActiveGimmick(battlerAtk, GIMMICK_TERA))
             return ateType;
         break;
     case EFFECT_TERA_STARSTORM:
@@ -5523,7 +5562,9 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
     enum Species species;
     enum Item heldItem;
     enum Type types[3];
-    enum Gimmick gimmick = GIMMICK_NONE;
+    bool32 isTera = FALSE;
+    bool32 isZMove = FALSE;
+    bool32 isDynamax = FALSE;
 
     if (state == MON_IN_BATTLE)
     {
@@ -5533,7 +5574,9 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         species = gBattleMons[battler].species;
         heldItem = gBattleMons[battler].item;
         GetBattlerTypes(battler, FALSE, types);
-        gimmick = GetActiveGimmick(battler);
+        isTera = HasActiveGimmick(battler, GIMMICK_TERA);
+        isZMove = HasActiveGimmick(battler, GIMMICK_Z_MOVE);
+        isDynamax = HasActiveGimmick(battler, GIMMICK_DYNAMAX);
     }
     else
     {
@@ -5544,7 +5587,6 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         types[0] = GetSpeciesType(species, 0);
         types[1] = GetSpeciesType(species, 1);
         types[2] = TYPE_MYSTERY;
-        gimmick = GIMMICK_NONE;
     }
 
     switch (moveEffect)
@@ -5626,12 +5668,12 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
             return GetItemSecondaryId(heldItem);
         break;
     case EFFECT_REVELATION_DANCE:
-        if (gimmick != GIMMICK_Z_MOVE)
+        if (!isZMove)
         {
             if (state == MON_IN_BATTLE)
             {
                 enum Type teraType;
-                if (gimmick == GIMMICK_TERA && ((teraType = GetMonData(mon, MON_DATA_TERA_TYPE)) != TYPE_STELLAR))
+                if (isTera && ((teraType = GetMonData(mon, MON_DATA_TERA_TYPE)) != TYPE_STELLAR))
                     return teraType;
                 if (types[0] != TYPE_MYSTERY && !(gBattleMons[battler].volatiles.roostActive && types[0] == TYPE_FLYING))
                     return types[0];
@@ -5704,7 +5746,7 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
         }
         break;
     case EFFECT_TERA_BLAST:
-        if (gimmick == GIMMICK_TERA)
+        if (isTera)
             return GetMonData(mon, MON_DATA_TERA_TYPE);
         break;
     case EFFECT_TERA_STARSTORM:
@@ -5731,8 +5773,8 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
     }
     else if (moveType == TYPE_NORMAL
           && ability != ABILITY_NORMALIZE
-          && gimmick != GIMMICK_DYNAMAX
-          && gimmick != GIMMICK_Z_MOVE)
+          && !isDynamax
+          && !isZMove)
     {
         enum Type ateType = TrySetAteType(move, battler, ability);
         if (ateType != TYPE_NONE && state == MON_IN_BATTLE)
@@ -5745,9 +5787,9 @@ enum Type GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum BattlerId
           && moveEffect != EFFECT_HIDDEN_POWER
           && moveEffect != EFFECT_WEATHER_BALL
           && ability == ABILITY_NORMALIZE
-          && gimmick != GIMMICK_Z_MOVE)
+          && !isZMove)
     {
-        if (state == MON_IN_BATTLE && gimmick != GIMMICK_DYNAMAX)
+        if (state == MON_IN_BATTLE && !isDynamax)
             gBattleStruct->battlerState[battler].ateBoost = TRUE;
         return TYPE_NORMAL;
     }

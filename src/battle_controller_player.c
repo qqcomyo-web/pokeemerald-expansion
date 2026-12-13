@@ -490,7 +490,7 @@ void HandleInputChooseTarget(enum BattlerId battler)
         PlaySE(SE_SELECT);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
         gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-        if (gBattleStruct->gimmick.playerSelect == 1 && gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE)
+        if (IsGimmickSelected(battler, GIMMICK_Z_MOVE))
         {
             gBattleStruct->gimmick.playerSelect = 0;
             gBattleStruct->zmove.viewing = TRUE;
@@ -737,7 +737,7 @@ void HandleInputChooseMove(enum BattlerId battler)
         }
 
         // Status moves turn into Max Guard when Dynamaxed, targets user.
-        if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
+        if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
             moveTarget = GetMoveTarget(GetMaxMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]));
 
         gMultiUsePlayerCursor = GetDefaultSelectionTarget(battler, moveTarget);
@@ -827,6 +827,8 @@ void HandleInputChooseMove(enum BattlerId battler)
         }
         else
         {
+            gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+            gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
             BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
             HideGimmickTriggerSprite();
             BtlController_Complete(battler);
@@ -899,6 +901,25 @@ void HandleInputChooseMove(enum BattlerId battler)
             TryChangeZTrigger(battler, gMoveSelectionCursor[battler]);
         }
     }
+    else if (JOY_NEW(SELECT_BUTTON) && B_MOVE_REARRANGEMENT_IN_BATTLE >= GEN_4 && !gBattleStruct->zmove.viewing && !gBattleStruct->descriptionSubmenu)
+    {
+        enum Gimmick current = gBattleStruct->gimmick.usableGimmick[battler];
+        if (gBattleStruct->gimmick.playerSelect && current != GIMMICK_NONE && CanActivateGimmick(battler, current))
+        {
+            u8 bit = 1u << current;
+            if (gBattleStruct->gimmick.selectedGimmicks[battler] & bit)
+                gBattleStruct->gimmick.selectedGimmicks[battler] &= ~bit;
+            else
+                gBattleStruct->gimmick.selectedGimmicks[battler] |= bit;
+
+            gBattleStruct->gimmick.playerSelect = (gBattleStruct->gimmick.selectedGimmicks[battler] != 0);
+            ReloadMoveNames(battler);
+            if (gBattleStruct->gimmick.triggerSpriteId != 0xFF)
+                ChangeGimmickTriggerSprite(gBattleStruct->gimmick.triggerSpriteId,
+                    (gBattleStruct->gimmick.selectedGimmicks[battler] & bit) != 0);
+            PlaySE(SE_SELECT);
+        }
+    }
     else if (B_MOVE_REARRANGEMENT_IN_BATTLE < GEN_4 && JOY_NEW(SELECT_BUTTON) && !gBattleStruct->zmove.viewing && !gBattleStruct->descriptionSubmenu)
     {
         if (gNumberOfMovesToChoose > 1 && !HasAnyBattleFlags(BATTLE_TYPE_LINK))
@@ -944,22 +965,70 @@ void HandleInputChooseMove(enum BattlerId battler)
     }
     else if (JOY_NEW(START_BUTTON))
     {
-        if (gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_NONE
-            && !HasTrainerUsedGimmick(battler, gBattleStruct->gimmick.usableGimmick[battler])
-            && !(gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE
-                 && GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) == MOVE_NONE))
+        enum Gimmick current = gBattleStruct->gimmick.usableGimmick[battler];
+        enum Gimmick next = GIMMICK_NONE;
+
+        if (gBattleStruct->gimmick.availableGimmicks[battler] != 0)
         {
-            gBattleStruct->gimmick.playerSelect ^= 1;
-            ReloadMoveNames(battler);
-            ChangeGimmickTriggerSprite(gBattleStruct->gimmick.triggerSpriteId, gBattleStruct->gimmick.playerSelect);
-            PlaySE(SE_SELECT);
+            if (!gBattleStruct->gimmick.playerSelect)
+            {
+                // If the previous selection has already been used, start at the next available gimmick.
+                for (u32 offset = 0; offset < GIMMICKS_COUNT; offset++)
+                {
+                    enum Gimmick candidate = (current + offset) % GIMMICKS_COUNT;
+                    if (candidate != GIMMICK_NONE
+                        && (gBattleStruct->gimmick.availableGimmicks[battler] & (1u << candidate))
+                        && CanActivateGimmick(battler, candidate)
+                        && (candidate != GIMMICK_Z_MOVE
+                            || GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) != MOVE_NONE))
+                    {
+                        next = candidate;
+                        break;
+                    }
+                }
+
+                if (next != GIMMICK_NONE)
+                {
+                    gBattleStruct->gimmick.usableGimmick[battler] = next;
+                    gBattleStruct->gimmick.selectedGimmicks[battler] |= (1u << next);
+                    gBattleStruct->gimmick.playerSelect = TRUE;
+                }
+            }
+            else
+            {
+                for (u32 offset = 1; offset < GIMMICKS_COUNT; offset++)
+                {
+                    enum Gimmick candidate = (current + offset) % GIMMICKS_COUNT;
+                    if ((gBattleStruct->gimmick.availableGimmicks[battler] & (1u << candidate))
+                        && CanActivateGimmick(battler, candidate)
+                        && (candidate != GIMMICK_Z_MOVE
+                            || GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) != MOVE_NONE))
+                    {
+                        next = candidate;
+                        break;
+                    }
+                }
+
+                if (next != GIMMICK_NONE)
+                    gBattleStruct->gimmick.usableGimmick[battler] = next;
+            }
+
+            if (next != GIMMICK_NONE || !gBattleStruct->gimmick.playerSelect)
+            {
+                ReloadMoveNames(battler);
+                DestroyGimmickTriggerSprite();
+                CreateGimmickTriggerSprite(battler);
+                if (gBattleStruct->gimmick.triggerSpriteId != 0xFF)
+                    ChangeGimmickTriggerSprite(gBattleStruct->gimmick.triggerSpriteId, (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gBattleStruct->gimmick.usableGimmick[battler])) != 0);
+                PlaySE(SE_SELECT);
+            }
         }
     }
 }
 
 static void ReloadMoveNames(enum BattlerId battler)
 {
-    if (gBattleStruct->zmove.viable && !gBattleStruct->zmove.viewing)
+    if (IsGimmickSelected(battler, GIMMICK_Z_MOVE) && gBattleStruct->zmove.viable && !gBattleStruct->zmove.viewing)
     {
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
         MoveSelectionDisplayZMove(GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]), battler);
@@ -1459,7 +1528,7 @@ static void Task_GiveExpToMon(u8 taskId)
             CalculateMonStats(mon);
 
             // Reapply Dynamax HP multiplier after stats are recalculated.
-            if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX && monId == gBattlerPartyIndexes[battler])
+            if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) && monId == gBattlerPartyIndexes[battler])
                 DynamaxModifyHPLevelUp(mon, battler, oldMaxHP);
 
             gainedExp -= nextLvlExp - currExp;
@@ -1546,7 +1615,7 @@ static void Task_GiveExpWithExpBar(u8 taskId)
                 CalculateMonStats(mon);
 
                 // Reapply Dynamax HP multiplier after stats are recalculated.
-                if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX && monId == gBattlerPartyIndexes[battler])
+                if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) && monId == gBattlerPartyIndexes[battler])
                     DynamaxModifyHPLevelUp(mon, battler, oldMaxHP);
 
                 gainedExp -= expOnNextLvl - currExp;
@@ -1708,7 +1777,7 @@ static void MoveSelectionDisplayMoveNames(enum BattlerId battler)
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         MoveSelectionDestroyCursorAt(i);
-        if (IsGimmickSelected(battler, GIMMICK_DYNAMAX) || GetActiveGimmick(battler) == GIMMICK_DYNAMAX)
+        if (IsGimmickSelected(battler, GIMMICK_DYNAMAX) || HasActiveGimmick(battler, GIMMICK_DYNAMAX))
             StringCopy(gDisplayedStringBattle, GetMoveName(GetMaxMove(battler, moveInfo->moves[i])));
         else
             StringCopy(gDisplayedStringBattle, GetMoveName(moveInfo->moves[i]));
@@ -1754,7 +1823,7 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
 
     if (effect == EFFECT_TERA_BLAST)
     {
-        if (IsGimmickSelected(battler, GIMMICK_TERA) || GetActiveGimmick(battler) == GIMMICK_TERA)
+        if (IsGimmickSelected(battler, GIMMICK_TERA) || HasActiveGimmick(battler, GIMMICK_TERA))
             type = GetBattlerTeraType(battler);
     }
     else if (effect == EFFECT_IVY_CUDGEL)
@@ -1765,7 +1834,7 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
             type = GetSpeciesType(speciesId, 1);
     }
     else if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS
-             && (GetActiveGimmick(battler) == GIMMICK_DYNAMAX || IsGimmickSelected(battler, GIMMICK_DYNAMAX)))
+             && (HasActiveGimmick(battler, GIMMICK_DYNAMAX) || IsGimmickSelected(battler, GIMMICK_DYNAMAX)))
     {
         type = TYPE_NORMAL; // Max Guard is always a Normal-type move
     }
@@ -1803,7 +1872,7 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     u16 acc = GetMoveAccuracy(move);
     enum DamageCategory cat = GetBattleMoveCategory(move);
 
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
     {
         pwr = GetMaxMovePower(move, move);
         move = GetMaxMove(battler, move);
@@ -2158,6 +2227,8 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
         gBattleStruct->gimmick.playerSelect = FALSE;
+        gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+        gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
         TryHideLastUsedBallAndBattleInfoMenu();
         InitMoveSelectionsVarsAndStrings(battler);
         TryToAddMoveInfoWindow();

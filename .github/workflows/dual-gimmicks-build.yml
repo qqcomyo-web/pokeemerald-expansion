@@ -1,0 +1,38 @@
+name: Dual Gimmicks Emerald Build
+
+concurrency:
+  group: dual-gimmicks-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - chatgpt/dual-gimmicks
+  workflow_dispatch:
+
+jobs:
+  build-emerald:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ARM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev python3
+
+      - name: Build Emerald
+        env:
+          GAME_VERSION: EMERALD
+          UNUSED_ERROR: 1
+          DEPRECATED_ERROR: 1
+        run: make -j$(nproc) -O all
+
+      - name: Upload Emerald ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: dual-gimmicks-emerald
+          path: pokeemerald.gba
+          if-no-files-found: warn
+          retention-days: 7

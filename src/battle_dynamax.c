@@ -69,12 +69,22 @@ static const struct GMaxMove sGMaxMoveTable[] =
     {SPECIES_URSHIFU_RAPID_STRIKE_GMAX,       TYPE_WATER,      MOVE_G_MAX_RAPID_FLOW},
 };
 
+// Returns whether this Pokemon has the Gigantamax Factor and a valid G-Max form.
+// This is deliberately separate from IsGigantamaxed, which only becomes true after the battle form change.
+bool32 CanBecomeGigantamax(enum BattlerId battler)
+{
+    struct Pokemon *mon = GetBattlerMon(battler);
+    enum Species species = GetMonData(mon, MON_DATA_SPECIES);
+
+    // Use the party Pokemon's species, not the temporary battle species (which may already be Mega Evolved).
+    return GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR)
+        && GetGMaxTargetSpecies(species) != species;
+}
+
 // Returns whether a battler can Dynamax.
 bool32 CanDynamax(enum BattlerId battler)
 {
     enum Species species = GetBattlerVisualSpecies(battler);
-    enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
-
     if (!HasAnyBattleFlags(BATTLE_TYPE_TRAINER) && !IsOnPlayerSide(battler))
         return FALSE;
 
@@ -92,20 +102,16 @@ bool32 CanDynamax(enum BattlerId battler)
     if (gSpeciesInfo[species].isDynamaxBanned)
         return FALSE;
 
+    // Mega Evolution can coexist with ordinary Dynamax, but not with Gigantamax.
+    if (HasActiveGimmick(battler, GIMMICK_MEGA) && CanBecomeGigantamax(battler))
+        return FALSE;
+
     // Check if Trainer has already Dynamaxed.
     if (HasTrainerUsedGimmick(battler, GIMMICK_DYNAMAX))
         return FALSE;
 
     // Check if AI battler is intended to Dynamaxed.
     if (!ShouldTrainerBattlerUseGimmick(battler, GIMMICK_DYNAMAX))
-        return FALSE;
-
-    // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE)
-        return FALSE;
-
-    // Check if battler is holding a Z-Crystal or Mega Stone.
-    if (!TESTING && (holdEffect == HOLD_EFFECT_Z_CRYSTAL || holdEffect == HOLD_EFFECT_MEGA_STONE))  // tests make this check already
         return FALSE;
 
     // TODO: Cannot Dynamax in a Max Raid if you don't have Dynamax Energy.
@@ -141,7 +147,7 @@ void ApplyDynamaxHPMultiplier(struct Pokemon* mon)
 // Returns the non-Dynamax HP of a Pokemon.
 u32 GetNonDynamaxHP(enum BattlerId battler)
 {
-    if (GetActiveGimmick(battler) != GIMMICK_DYNAMAX || HasShedinjaHPHandling(gBattleMons[battler].species))
+    if (!HasActiveGimmick(battler, GIMMICK_DYNAMAX) || HasShedinjaHPHandling(gBattleMons[battler].species))
         return gBattleMons[battler].hp;
 
     struct Pokemon *mon = GetBattlerMon(battler);
@@ -153,7 +159,7 @@ u32 GetNonDynamaxHP(enum BattlerId battler)
 // Returns the non-Dynamax Max HP of a Pokemon.
 u32 GetNonDynamaxMaxHP(enum BattlerId battler)
 {
-    if (GetActiveGimmick(battler) != GIMMICK_DYNAMAX || HasShedinjaHPHandling(gBattleMons[battler].species))
+    if (!HasActiveGimmick(battler, GIMMICK_DYNAMAX) || HasShedinjaHPHandling(gBattleMons[battler].species))
         return gBattleMons[battler].maxHP;
 
     struct Pokemon *mon = GetBattlerMon(battler);
@@ -191,7 +197,7 @@ void ActivateDynamax(enum BattlerId battler)
 void UndoDynamax(enum BattlerId battler)
 {
     // Revert HP if battler is still Dynamaxed.
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX)
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX))
     {
         struct Pokemon *mon = GetBattlerMon(battler);
         uq4_12_t mult = GetDynamaxLevelHPMultiplier(GetMonData(mon, MON_DATA_DYNAMAX_LEVEL), TRUE);
@@ -201,7 +207,7 @@ void UndoDynamax(enum BattlerId battler)
     }
 
     // Makes sure there are no Dynamax flags set, including on switch / faint.
-    SetActiveGimmick(battler, GIMMICK_NONE);
+    ClearActiveGimmick(battler, GIMMICK_DYNAMAX);
 
     // Undo form change if needed.
     if (IsGigantamaxed(battler))

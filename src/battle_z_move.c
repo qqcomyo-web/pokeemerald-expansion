@@ -129,10 +129,6 @@ bool32 CanUseZMove(enum BattlerId battler)
     if (HasTrainerUsedGimmick(battler, GIMMICK_Z_MOVE))
         return FALSE;
 
-    // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE && GetActiveGimmick(battler) != GIMMICK_ULTRA_BURST)
-        return FALSE;
-
     // Check if battler isn't holding a Z-Crystal.
     if (holdEffect != HOLD_EFFECT_Z_CRYSTAL)
         return FALSE;
@@ -162,6 +158,7 @@ enum Move GetUsableZMove(enum BattlerId battler, enum Move move)
 void ActivateZMove(enum BattlerId battler)
 {
     SetActiveGimmick(battler, GIMMICK_Z_MOVE);
+    SetGimmickAsActivated(battler, GIMMICK_Z_MOVE);
 }
 
 bool32 IsViableZMove(enum BattlerId battler, enum Move move)
@@ -172,7 +169,9 @@ bool32 IsViableZMove(enum BattlerId battler, enum Move move)
 
     item = gBattleMons[battler].item;
 
-    if (gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_Z_MOVE)
+    // Players must explicitly select Z-Power; the AI continues to use the assigned gimmick.
+    if ((IsOnPlayerSide(battler) && !IsGimmickSelected(battler, GIMMICK_Z_MOVE))
+        || (!IsOnPlayerSide(battler) && gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_Z_MOVE))
         return FALSE;
 
     for (moveSlotIndex = 0; moveSlotIndex < MAX_MON_MOVES; moveSlotIndex++)

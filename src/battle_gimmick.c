@@ -16,18 +16,22 @@
 
 #include "data/gimmicks.h"
 
-// Populates gBattleStruct->gimmick.usableGimmick for each battler.
+// Populates the available gimmick bitfield and sets the first available option as the initial selection.
 void AssignUsableGimmicks(void)
 {
     for (enum BattlerId battler = 0; battler < gBattlersCount; ++battler)
     {
         gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_NONE;
-        for (enum Gimmick gimmick = 0; gimmick < GIMMICKS_COUNT; ++gimmick)
+        gBattleStruct->gimmick.availableGimmicks[battler] = 0;
+        gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+        gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
+        for (enum Gimmick gimmick = GIMMICK_MEGA; gimmick < GIMMICKS_COUNT; ++gimmick)
         {
             if (CanActivateGimmick(battler, gimmick))
             {
-                gBattleStruct->gimmick.usableGimmick[battler] = gimmick;
-                break;
+                gBattleStruct->gimmick.availableGimmicks[battler] |= (1u << gimmick);
+                if (gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_NONE)
+                    gBattleStruct->gimmick.usableGimmick[battler] = gimmick;
             }
         }
     }
@@ -36,6 +40,77 @@ void AssignUsableGimmicks(void)
 // Returns whether a battler is able to use a gimmick. Checks consumption and gimmick specific functions.
 bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
 {
+    u32 usedKinds = 0;
+    u32 usedKindCount = 0;
+    enum BattlerId i;
+    enum Gimmick j;
+    enum Gimmick requestedKind = (gimmick == GIMMICK_ULTRA_BURST) ? GIMMICK_Z_MOVE : gimmick;
+
+    if (gimmick == GIMMICK_NONE || gimmick >= GIMMICKS_COUNT)
+        return FALSE;
+
+    // The whole battle may use at most two distinct gimmick kinds, and each kind only once.
+    // Ultra Burst is grouped with Z-Moves as part of the Z-Power system.
+    for (i = 0; i < gBattlersCount; ++i)
+    {
+        for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+        {
+            if (gBattleStruct->gimmick.activated[i][j])
+            {
+                enum Gimmick usedKind = (j == GIMMICK_ULTRA_BURST) ? GIMMICK_Z_MOVE : j;
+                if (usedKind == requestedKind)
+                    return FALSE;
+                usedKinds |= 1u << usedKind;
+            }
+        }
+    }
+
+    for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+    {
+        if (usedKinds & (1u << j))
+            usedKindCount++;
+    }
+
+    if (!(usedKinds & (1u << requestedKind)) && usedKindCount >= 2)
+        return FALSE;
+
+    // Ultra Burst remains exclusive with every other gimmick, as in the original expansion rules.
+    if (gimmick == GIMMICK_ULTRA_BURST
+        && gBattleStruct->gimmick.selectedGimmicks[battler] != 0
+        && !(gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << GIMMICK_ULTRA_BURST)))
+        return FALSE;
+    if (gimmick != GIMMICK_ULTRA_BURST
+        && (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << GIMMICK_ULTRA_BURST)))
+        return FALSE;
+
+    // A single Pokemon may select two different gimmicks for the same turn.
+    // Do not allow a third selection, or the Mega + Gigantamax combination.
+    {
+        u8 selected = gBattleStruct->gimmick.selectedGimmicks[battler];
+        u32 selectedKinds = 0;
+        u32 selectedCount = 0;
+        for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+        {
+            if (selected & (1u << j))
+            {
+                enum Gimmick selectedKind = (j == GIMMICK_ULTRA_BURST) ? GIMMICK_Z_MOVE : j;
+                selectedKinds |= 1u << selectedKind;
+            }
+        }
+        for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+        {
+            if (selectedKinds & (1u << j))
+                selectedCount++;
+        }
+        if (!(selected & (1u << gimmick))
+            && ((selectedKinds & (1u << requestedKind)) || selectedCount >= 2))
+            return FALSE;
+        if (CanBecomeGigantamax(battler)
+            && (((gimmick == GIMMICK_MEGA) && (selected & (1u << GIMMICK_DYNAMAX)))
+             || ((gimmick == GIMMICK_DYNAMAX) && (selected & (1u << GIMMICK_MEGA)))))
+            return FALSE;
+    }
+
     return gGimmicksInfo[gimmick].CanActivate != NULL && gGimmicksInfo[gimmick].CanActivate(battler);
 }
 
@@ -44,22 +119,72 @@ bool32 IsGimmickSelected(enum BattlerId battler, enum Gimmick gimmick)
 {
     // There's no player select in tests, but some gimmicks need to test choice before they are fully activated.
     #if TESTING
-    return (gBattleStruct->gimmick.toActivate & (1u << battler)) && gBattleStruct->gimmick.usableGimmick[battler] == gimmick;
+    return (gBattleStruct->gimmick.toActivate & (1u << battler))
+        && ((gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gimmick))
+            || gBattleStruct->gimmick.usableGimmick[battler] == gimmick);
     #else
-    return gBattleStruct->gimmick.usableGimmick[battler] == gimmick && gBattleStruct->gimmick.playerSelect;
+    return (gBattleStruct->gimmick.selectedGimmicks[battler] & (1u << gimmick)) != 0;
     #endif
 }
 
 // Sets a battler as having a gimmick active using their party index.
 void SetActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
 {
-    gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]] = gimmick;
+    u8 *primary = &gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 *secondary = &gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+
+    if (gimmick == GIMMICK_NONE)
+    {
+        *primary = GIMMICK_NONE;
+        *secondary = GIMMICK_NONE;
+    }
+    else if (*primary != gimmick && *secondary != gimmick)
+    {
+        if (*primary == GIMMICK_NONE)
+            *primary = gimmick;
+        else if (*secondary == GIMMICK_NONE)
+            *secondary = gimmick;
+    }
 }
 
-// Returns a battler's active gimmick, if any.
+// Returns an active gimmick using priority for legacy callers that expect one value.
 enum Gimmick GetActiveGimmick(enum BattlerId battler)
 {
-    return gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 primary = gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 secondary = gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    // Prefer move-specific gimmicks for legacy code that expects one active value.
+    if (primary == GIMMICK_Z_MOVE || secondary == GIMMICK_Z_MOVE)
+        return GIMMICK_Z_MOVE;
+    if (primary == GIMMICK_DYNAMAX || secondary == GIMMICK_DYNAMAX)
+        return GIMMICK_DYNAMAX;
+    if (primary == GIMMICK_TERA || secondary == GIMMICK_TERA)
+        return GIMMICK_TERA;
+    if (primary == GIMMICK_ULTRA_BURST || secondary == GIMMICK_ULTRA_BURST)
+        return GIMMICK_ULTRA_BURST;
+    return primary != GIMMICK_NONE ? primary : secondary;
+}
+
+// Returns whether the battler currently has the specified gimmick active.
+bool32 HasActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
+{
+    u8 primary = gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 secondary = gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    return gimmick != GIMMICK_NONE && (primary == gimmick || secondary == gimmick);
+}
+
+// Clears only the requested gimmick, preserving a different active gimmick.
+void ClearActiveGimmick(enum BattlerId battler, enum Gimmick gimmick)
+{
+    u8 *primary = &gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    u8 *secondary = &gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+
+    if (*primary == gimmick)
+    {
+        *primary = *secondary;
+        *secondary = GIMMICK_NONE;
+    }
+    else if (*secondary == gimmick)
+        *secondary = GIMMICK_NONE;
 }
 
 bool32 ShouldTrainerBattlerUseGimmick(enum BattlerId battler, enum Gimmick gimmick)
@@ -91,7 +216,7 @@ bool32 HasTrainerUsedGimmick(enum BattlerId battler, enum Gimmick gimmick)
     {
         enum BattlerId partner = GetPartnerBattler(battler);
         if (gBattleStruct->gimmick.activated[partner][gimmick]
-         || ((gBattleStruct->gimmick.toActivate & (1u << partner)) && gBattleStruct->gimmick.usableGimmick[partner] == gimmick))
+         || ((gBattleStruct->gimmick.toActivate & (1u << partner)) && (gBattleStruct->gimmick.pendingGimmicks[partner] & (1u << gimmick))))
             return TRUE;
     }
 

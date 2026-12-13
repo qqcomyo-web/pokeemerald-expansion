@@ -1270,7 +1270,8 @@ static bool32 SetCantSelectScript(enum BattlerId battler, enum Move move, const 
 static bool32 IsGimmickChosenForAction(enum BattlerId battler, enum Gimmick gimmick)
 {
     return (gBattleResources->bufferB[battler][2] & RET_GIMMICK)
-         && IsGimmickSelected(battler, gimmick);
+         && (IsGimmickSelected(battler, gimmick)
+             || (!IsOnPlayerSide(battler) && gBattleStruct->gimmick.usableGimmick[battler] == gimmick));
 }
 
 u32 TrySetCantSelectMoveBattleScript(enum BattlerId battler)

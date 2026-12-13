@@ -849,7 +849,7 @@ bool32 ProteanTryChangeType(enum BattlerId battler, enum Ability ability, enum M
          && (gBattleMons[battler].types[0] != moveType || gBattleMons[battler].types[1] != moveType
              || (gBattleMons[battler].types[2] != moveType && gBattleMons[battler].types[2] != TYPE_MYSTERY))
          && move != MOVE_STRUGGLE
-         && GetActiveGimmick(battler) != GIMMICK_TERA)
+         && !HasActiveGimmick(battler, GIMMICK_TERA))
     {
         SET_BATTLER_TYPE(battler, moveType);
         return TRUE;
@@ -5229,8 +5229,8 @@ static void Cmd_switchoutabilities(void)
 
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
 
-    if (GetActiveGimmick(battler) == GIMMICK_Z_MOVE)
-        SetActiveGimmick(battler, GIMMICK_NONE);
+    if (HasActiveGimmick(battler, GIMMICK_Z_MOVE))
+        ClearActiveGimmick(battler, GIMMICK_Z_MOVE);
 
     if (gBattleMons[battler].volatiles.neutralizingGas)
     {
@@ -6466,7 +6466,7 @@ static bool32 DoFaintedEffectsBlock(void)
             gBattleStruct->eventState.faintedEffects++;
             break;
         case FAINTED_EFFECTS_BLOCK_END_DYNAMAX:
-            if (GetActiveGimmick(gBattlerFainted) == GIMMICK_DYNAMAX)
+            if (HasActiveGimmick(gBattlerFainted, GIMMICK_DYNAMAX))
             {
                 UndoDynamax(gBattlerFainted);
                 gBattleScripting.battler = gBattlerFainted;
@@ -8781,7 +8781,7 @@ void BS_UpdateDynamax(void)
     struct Pokemon *mon = GetBattlerMon(battler);
 
     if (!IsGigantamaxed(battler)) // RecalcBattlerStats will get called on form change.
-        RecalcBattlerStats(battler, mon, GetActiveGimmick(battler) == GIMMICK_DYNAMAX);
+        RecalcBattlerStats(battler, mon, HasActiveGimmick(battler, GIMMICK_DYNAMAX));
 
     UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], mon, HEALTHBOX_ALL);
     gBattlescriptCurrInstr = cmd->nextInstr;
@@ -8791,7 +8791,7 @@ void BS_UpdateDynamax(void)
 void BS_JumpIfDynamaxed(void)
 {
     NATIVE_ARGS(const u8 *jumpInstr);
-    if ((GetActiveGimmick(gBattlerTarget) == GIMMICK_DYNAMAX))
+    if ((HasActiveGimmick(gBattlerTarget, GIMMICK_DYNAMAX)))
         gBattlescriptCurrInstr = cmd->jumpInstr;
     else
         gBattlescriptCurrInstr = cmd->nextInstr;
@@ -8802,7 +8802,7 @@ void BS_UndoDynamax(void)
     NATIVE_ARGS(u8 battler);
     enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
 
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX)
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX))
     {
         UndoDynamax(battler);
         gBattleScripting.battler = battler;

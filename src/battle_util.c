@@ -1276,10 +1276,10 @@ u32 TrySetCantSelectMoveBattleScript(enum BattlerId battler)
     enum BattleMoveEffects moveEffect = GetMoveEffect(move);
 
     // Dynamax bypasses all selection prevention except Taunt and Assault Vest.
-    bool32 dynamaxBypassCheck = (!IsGimmickChosenForAction(battler, GIMMICK_DYNAMAX) && GetActiveGimmick(battler) != GIMMICK_DYNAMAX);
+    bool32 dynamaxBypassCheck = (!IsGimmickChosenForAction(battler, GIMMICK_DYNAMAX) && !HasActiveGimmick(battler, GIMMICK_DYNAMAX));
 
     // Z-Moves bypass the effects of disruption moves like Encore, Taunt, Disable
-    bool32 zMoveBypassCheck = (!IsGimmickChosenForAction(battler, GIMMICK_Z_MOVE) && GetActiveGimmick(battler) != GIMMICK_Z_MOVE);
+    bool32 zMoveBypassCheck = (!IsGimmickChosenForAction(battler, GIMMICK_Z_MOVE) && !HasActiveGimmick(battler, GIMMICK_Z_MOVE));
 
     if (GetConfig(B_ENCORE_TARGET) >= GEN_5
      && dynamaxBypassCheck && zMoveBypassCheck && gBattleMons[battler].volatiles.encoredMove != move && gBattleMons[battler].volatiles.encoredMove != MOVE_NONE)
@@ -1315,7 +1315,7 @@ u32 TrySetCantSelectMoveBattleScript(enum BattlerId battler)
      && IsBattleMoveStatus(move)
      && (GetConfig(B_TAUNT_ME_FIRST) < GEN_5 || moveEffect != EFFECT_ME_FIRST))
     {
-        if ((GetActiveGimmick(battler) == GIMMICK_DYNAMAX))
+        if ((HasActiveGimmick(battler, GIMMICK_DYNAMAX)))
             move = MOVE_MAX_GUARD;
         if (SetCantSelectScript(battler, move, BattleScript_SelectingNotAllowedMoveTauntInPalace, BattleScript_SelectingNotAllowedMoveTaunt))
             limitations++;
@@ -1414,7 +1414,7 @@ u32 TrySetCantSelectMoveBattleScript(enum BattlerId battler)
     }
     else if (holdEffect == HOLD_EFFECT_ASSAULT_VEST && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
     {
-        if ((GetActiveGimmick(battler) == GIMMICK_DYNAMAX))
+        if ((HasActiveGimmick(battler, GIMMICK_DYNAMAX)))
             move = MOVE_MAX_GUARD;
         gLastUsedItem = gBattleMons[battler].item;
         if (SetCantSelectScript(battler, move, BattleScript_SelectingNotAllowedMoveAssaultVestInPalace, BattleScript_SelectingNotAllowedMoveAssaultVest))
@@ -3788,7 +3788,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
              && !gSpecialStatuses[gBattlerAttacker].attackerInParty
              && !IsAbilityOnSide(gBattlerAttacker, ABILITY_AROMA_VEIL)
              && gChosenMove != MOVE_STRUGGLE
-             && GetActiveGimmick(gBattlerAttacker) != GIMMICK_DYNAMAX
+             && !HasActiveGimmick(gBattlerAttacker, GIMMICK_DYNAMAX)
              && RandomPercentage(RNG_CURSED_BODY, 30))
             {
                 gBattleMons[gBattlerAttacker].volatiles.disabledMove = gChosenMove;
@@ -3826,7 +3826,7 @@ u32 AbilityBattleEffects(enum AbilityEffect caseID, enum BattlerId battler, enum
             if (IsBattlerAlive(gBattlerAttacker)
              && IsBattlerTurnDamaged(battler, EXCLUDING_SUBSTITUTES)
              && !CanBattlerAvoidContactEffects(gBattlerAttacker, battler, GetBattlerAbility(gBattlerAttacker), GetBattlerHoldEffect(gBattlerAttacker), move)
-             && GetActiveGimmick(battler) != GIMMICK_DYNAMAX
+             && !HasActiveGimmick(battler, GIMMICK_DYNAMAX)
              && !gAbilitiesInfo[gBattleMons[gBattlerAttacker].ability].cantBeSwapped)
             {
                 if (GetBattlerHoldEffectIgnoreAbility(gBattlerAttacker) == HOLD_EFFECT_ABILITY_SHIELD)
@@ -6477,7 +6477,7 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
         basePower = CalcTerrainBoostedPower(ctx, basePower);
         break;
     case EFFECT_DYNAMAX_DOUBLE_DMG:
-        if (GetActiveGimmick(battlerDef) == GIMMICK_DYNAMAX)
+        if (HasActiveGimmick(battlerDef, GIMMICK_DYNAMAX))
             basePower *= 2;
         break;
     case EFFECT_HIDDEN_POWER:
@@ -6516,7 +6516,7 @@ static inline u32 CalcMoveBasePower(struct DamageContext *ctx)
             basePower *= 2;
         break;
     case EFFECT_TERA_BLAST:
-        if (GetActiveGimmick(battlerAtk) == GIMMICK_TERA && GetBattlerTeraType(battlerAtk) == TYPE_STELLAR)
+        if (HasActiveGimmick(battlerAtk, GIMMICK_TERA) && GetBattlerTeraType(battlerAtk) == TYPE_STELLAR)
             basePower = 100;
         break;
     case EFFECT_LAST_RESPECTS:
@@ -6847,7 +6847,7 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     }
 
     // Terastallization boosts weak, non-priority, non-multi hit moves after modifiers to 60 BP.
-    if (GetActiveGimmick(battlerAtk) == GIMMICK_TERA
+    if (HasActiveGimmick(battlerAtk, GIMMICK_TERA)
         && (moveType == GetBattlerTeraType(battlerAtk)
         || (GetBattlerTeraType(battlerAtk) == TYPE_STELLAR && IsTypeStellarBoosted(battlerAtk, moveType)))
         && uq4_12_multiply_by_int_half_down(modifier, basePower) < 60
@@ -7073,7 +7073,7 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
     case ABILITY_GORILLA_TACTICS:
         if (IsBattleMovePhysical(move)
          && !IsGimmickSelected(battlerAtk, GIMMICK_DYNAMAX)
-         && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+         && !HasActiveGimmick(battlerAtk, GIMMICK_DYNAMAX))
             modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
         break;
     case ABILITY_ROCKY_PAYLOAD:
@@ -7162,11 +7162,11 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
             modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
         break;
     case HOLD_EFFECT_CHOICE_BAND:
-        if (IsBattleMovePhysical(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+        if (IsBattleMovePhysical(move) && !HasActiveGimmick(battlerAtk, GIMMICK_DYNAMAX))
             modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
         break;
     case HOLD_EFFECT_CHOICE_SPECS:
-        if (IsBattleMoveSpecial(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+        if (IsBattleMoveSpecial(move) && !HasActiveGimmick(battlerAtk, GIMMICK_DYNAMAX))
             modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
         break;
     default:
@@ -7805,7 +7805,7 @@ static inline s32 DoMoveDamageCalcVars(struct DamageContext *ctx)
 s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
 {
     // When adding a new modifier here, also add it to AI_ApplyModifiersAfterDmgRoll
-    if (GetActiveGimmick(ctx->battlerAtk) == GIMMICK_TERA)
+    if (HasActiveGimmick(ctx->battlerAtk, GIMMICK_TERA))
         DAMAGE_APPLY_MODIFIER(GetTeraMultiplier(ctx));
     else
         DAMAGE_APPLY_MODIFIER(GetSameTypeAttackBonusModifier(ctx));
@@ -8279,7 +8279,7 @@ static inline void MulByTypeEffectiveness(struct DamageContext *ctx, uq4_12_t *m
         }
     }
 
-    if (ctx->moveType == TYPE_STELLAR && GetActiveGimmick(ctx->battlerDef) == GIMMICK_TERA)
+    if (ctx->moveType == TYPE_STELLAR && HasActiveGimmick(ctx->battlerDef, GIMMICK_TERA))
     {
         mod = UQ_4_12(2.0);
     }
@@ -8660,7 +8660,7 @@ bool32 CanMegaEvolve(enum BattlerId battler)
         return FALSE;
 
     // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE)
+    if (!HasActiveGimmick(battler, GIMMICK_NONE))
         return FALSE;
 
     // Check if battler is currently held by Sky Drop.
@@ -8701,7 +8701,7 @@ bool32 CanUltraBurst(enum BattlerId battler)
         return FALSE;
 
     // Check if battler has another gimmick active.
-    if (GetActiveGimmick(battler) != GIMMICK_NONE)
+    if (!HasActiveGimmick(battler, GIMMICK_NONE))
         return FALSE;
 
     // Check if mon is currently held by Sky Drop
@@ -8826,11 +8826,11 @@ static bool32 CanBattlerFormChange(enum BattlerId battler, enum FormChanges meth
     case FORM_CHANGE_BATTLE_SWITCH_OUT:
         if (IsGigantamaxed(battler))
             return TRUE;
-        else if (GetActiveGimmick(battler) == GIMMICK_TERA && DoesSpeciesHaveFormChangeMethod(gBattleMons[battler].species, FORM_CHANGE_BATTLE_TURN_END))
+        else if (HasActiveGimmick(battler, GIMMICK_TERA) && DoesSpeciesHaveFormChangeMethod(gBattleMons[battler].species, FORM_CHANGE_BATTLE_TURN_END))
             return FALSE;
         break;
     case FORM_CHANGE_BATTLE_TURN_END:
-        if (GetActiveGimmick(battler) == GIMMICK_TERA)
+        if (HasActiveGimmick(battler, GIMMICK_TERA))
             return FALSE;
         break;
     default:
@@ -9236,7 +9236,7 @@ void SetDynamicMoveCategory(enum BattlerId battlerAtk, enum BattlerId battlerDef
         gBattleStruct->dynamicMoveCategory = gBattleStruct->shellSideArmCategory[battlerAtk][battlerDef];
         break;
     case EFFECT_TERA_BLAST:
-        if (GetActiveGimmick(battlerAtk) == GIMMICK_TERA)
+        if (HasActiveGimmick(battlerAtk, GIMMICK_TERA))
         {
             if (GetCategoryBasedOnStats(battlerAtk) == DAMAGE_CATEGORY_PHYSICAL)
                 gBattleStruct->dynamicMoveCategory = DAMAGE_CATEGORY_PHYSICAL;
@@ -9245,7 +9245,7 @@ void SetDynamicMoveCategory(enum BattlerId battlerAtk, enum BattlerId battlerDef
         }
         break;
     case EFFECT_TERA_STARSTORM:
-        if (GetActiveGimmick(battlerAtk) == GIMMICK_TERA && GetBaseSpecies(GetMonData(GetBattlerMon(battlerAtk), MON_DATA_SPECIES)) == SPECIES_TERAPAGOS)
+        if (HasActiveGimmick(battlerAtk, GIMMICK_TERA) && GetBaseSpecies(GetMonData(GetBattlerMon(battlerAtk), MON_DATA_SPECIES)) == SPECIES_TERAPAGOS)
         {
             if (GetCategoryBasedOnStats(battlerAtk) == DAMAGE_CATEGORY_PHYSICAL)
                 gBattleStruct->dynamicMoveCategory = DAMAGE_CATEGORY_PHYSICAL;
@@ -9666,7 +9666,7 @@ bool32 CanTargetBattler(enum BattlerId battlerAtk, enum BattlerId battlerDef, en
         return FALSE;   // Pokémon affected by Heal Block cannot target allies with Pollen Puff
     if (!IsBattlerAlive(battlerDef))
         return FALSE;
-    if (IsBattlerAlly(battlerAtk, battlerDef) && (GetActiveGimmick(battlerAtk) == GIMMICK_DYNAMAX
+    if (IsBattlerAlly(battlerAtk, battlerDef) && (HasActiveGimmick(battlerAtk, GIMMICK_DYNAMAX)
                                                || IsGimmickSelected(battlerAtk, GIMMICK_DYNAMAX)))
         return FALSE;
 
@@ -9708,7 +9708,7 @@ void RecalcBattlerStats(enum BattlerId battler, struct Pokemon *mon, bool32 isDy
     u32 oldMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
     CalculateMonStats(mon);
 
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX && gChosenActionByBattler[battler] != B_ACTION_SWITCH)
+    if (HasActiveGimmick(battler, GIMMICK_DYNAMAX) && gChosenActionByBattler[battler] != B_ACTION_SWITCH)
     {
         ApplyDynamaxHPMultiplier(mon);
         u32 newMaxHp = GetMonData(mon, MON_DATA_MAX_HP);
@@ -9887,7 +9887,7 @@ bool32 CanMonParticipateInSkyBattle(struct Pokemon *mon)
 void GetBattlerTypes(enum BattlerId battler, bool32 ignoreTera, enum Type types[static 3])
 {
     // Terastallization.
-    bool32 isTera = GetActiveGimmick(battler) == GIMMICK_TERA;
+    bool32 isTera = HasActiveGimmick(battler, GIMMICK_TERA);
     if (!ignoreTera && isTera)
     {
         enum Type teraType = GetBattlerTeraType(battler);
@@ -9917,7 +9917,7 @@ void GetBattlerTypes(enum BattlerId battler, bool32 ignoreTera, enum Type types[
 void RemoveBattlerType(enum BattlerId battler, enum Type type)
 {
     u32 i;
-    if (GetActiveGimmick(battler) == GIMMICK_TERA) // don't remove type if Terastallized
+    if (HasActiveGimmick(battler, GIMMICK_TERA)) // don't remove type if Terastallized
         return;
     for (i = 0; i < 3; i++)
     {
@@ -10226,7 +10226,7 @@ bool32 SetTargetToNextPursuiter(enum BattlerId battlerDef)
         && (B_PURSUIT_TARGET >= GEN_4 || gBattleStruct->moveTarget[battler] == battlerDef)
         && !IsGimmickSelected(battler, GIMMICK_Z_MOVE)
         && !IsGimmickSelected(battler, GIMMICK_DYNAMAX)
-        && GetActiveGimmick(battler) != GIMMICK_DYNAMAX)
+        && !HasActiveGimmick(battler, GIMMICK_DYNAMAX))
         {
             gBattlerTarget = battler;
             return TRUE;
@@ -10628,7 +10628,7 @@ bool32 CanMoveSkipAccuracyCalc(struct BattleCalcValues *cv, u32 weather, enum Re
     {
         effect = TRUE;
     }
-    else if (GetActiveGimmick(battlerAtk) == GIMMICK_Z_MOVE && !IsSemiInvulnerable(battlerDef, CHECK_ALL))
+    else if (HasActiveGimmick(battlerAtk, GIMMICK_Z_MOVE) && !IsSemiInvulnerable(battlerDef, CHECK_ALL))
     {
         effect = TRUE;
     }
@@ -10808,7 +10808,7 @@ bool32 DoesOHKOMoveMissTarget(struct BattleCalcValues *cv)
     };
 
     // Dynamaxed Pokemon cannot be hit by OHKO moves.
-    if (GetActiveGimmick(cv->battlerDef) == GIMMICK_DYNAMAX)
+    if (HasActiveGimmick(cv->battlerDef, GIMMICK_DYNAMAX))
     {
         AddBattlerMoveResultFlag(cv->battlerDef, MOVE_RESULT_ONE_HIT_KO_NO_AFFECT);
         return TRUE;

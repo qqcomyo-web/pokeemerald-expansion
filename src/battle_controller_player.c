@@ -944,15 +944,51 @@ void HandleInputChooseMove(enum BattlerId battler)
     }
     else if (JOY_NEW(START_BUTTON))
     {
-        if (gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_NONE
-            && !HasTrainerUsedGimmick(battler, gBattleStruct->gimmick.usableGimmick[battler])
-            && !(gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_Z_MOVE
-                 && GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) == MOVE_NONE))
+        enum Gimmick current = gBattleStruct->gimmick.usableGimmick[battler];
+        enum Gimmick next = GIMMICK_NONE;
+
+        if (gBattleStruct->gimmick.availableGimmicks[battler] != 0)
         {
-            gBattleStruct->gimmick.playerSelect ^= 1;
-            ReloadMoveNames(battler);
-            ChangeGimmickTriggerSprite(gBattleStruct->gimmick.triggerSpriteId, gBattleStruct->gimmick.playerSelect);
-            PlaySE(SE_SELECT);
+            if (!gBattleStruct->gimmick.playerSelect)
+            {
+                if (current != GIMMICK_NONE && CanActivateGimmick(battler, current)
+                    && (current != GIMMICK_Z_MOVE
+                        || GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) != MOVE_NONE))
+                {
+                    gBattleStruct->gimmick.playerSelect = TRUE;
+                    next = current;
+                }
+            }
+            else
+            {
+                for (u32 offset = 1; offset < GIMMICKS_COUNT; offset++)
+                {
+                    enum Gimmick candidate = (current + offset) % GIMMICKS_COUNT;
+                    if ((gBattleStruct->gimmick.availableGimmicks[battler] & (1u << candidate))
+                        && CanActivateGimmick(battler, candidate)
+                        && (candidate != GIMMICK_Z_MOVE
+                            || GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) != MOVE_NONE))
+                    {
+                        next = candidate;
+                        break;
+                    }
+                }
+
+                if (next != GIMMICK_NONE)
+                    gBattleStruct->gimmick.usableGimmick[battler] = next;
+                else
+                    gBattleStruct->gimmick.playerSelect = FALSE;
+            }
+
+            if (next != GIMMICK_NONE || !gBattleStruct->gimmick.playerSelect)
+            {
+                ReloadMoveNames(battler);
+                DestroyGimmickTriggerSprite();
+                CreateGimmickTriggerSprite(battler);
+                if (gBattleStruct->gimmick.triggerSpriteId != 0xFF)
+                    ChangeGimmickTriggerSprite(gBattleStruct->gimmick.triggerSpriteId, gBattleStruct->gimmick.playerSelect);
+                PlaySE(SE_SELECT);
+            }
         }
     }
 }

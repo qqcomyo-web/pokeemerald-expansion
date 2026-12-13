@@ -69,6 +69,17 @@ static const struct GMaxMove sGMaxMoveTable[] =
     {SPECIES_URSHIFU_RAPID_STRIKE_GMAX,       TYPE_WATER,      MOVE_G_MAX_RAPID_FLOW},
 };
 
+// Returns whether this Pokemon has the Gigantamax Factor and a valid G-Max form.
+// This is deliberately separate from IsGigantamaxed, which only becomes true after the battle form change.
+bool32 HasGigantamaxFactor(enum BattlerId battler)
+{
+    struct Pokemon *mon = GetBattlerMon(battler);
+    enum Species species = GetBattlerVisualSpecies(battler);
+
+    return GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR)
+        && GetGMaxTargetSpecies(species) != species;
+}
+
 // Returns whether a battler can Dynamax.
 bool32 CanDynamax(enum BattlerId battler)
 {
@@ -88,6 +99,10 @@ bool32 CanDynamax(enum BattlerId battler)
 
     // Check if species isn't allowed to Dynamax.
     if (gSpeciesInfo[species].isDynamaxBanned)
+        return FALSE;
+
+    // Mega Evolution can coexist with ordinary Dynamax, but not with Gigantamax.
+    if (HasActiveGimmick(battler, GIMMICK_MEGA) && HasGigantamaxFactor(battler))
         return FALSE;
 
     // Check if Trainer has already Dynamaxed.

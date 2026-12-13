@@ -16,18 +16,20 @@
 
 #include "data/gimmicks.h"
 
-// Populates gBattleStruct->gimmick.usableGimmick for each battler.
+// Populates the available gimmick bitfield and sets the first available option as the initial selection.
 void AssignUsableGimmicks(void)
 {
     for (enum BattlerId battler = 0; battler < gBattlersCount; ++battler)
     {
         gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_NONE;
-        for (enum Gimmick gimmick = 0; gimmick < GIMMICKS_COUNT; ++gimmick)
+        gBattleStruct->gimmick.availableGimmicks[battler] = 0;
+        for (enum Gimmick gimmick = GIMMICK_MEGA; gimmick < GIMMICKS_COUNT; ++gimmick)
         {
             if (CanActivateGimmick(battler, gimmick))
             {
-                gBattleStruct->gimmick.usableGimmick[battler] = gimmick;
-                break;
+                gBattleStruct->gimmick.availableGimmicks[battler] |= (1u << gimmick);
+                if (gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_NONE)
+                    gBattleStruct->gimmick.usableGimmick[battler] = gimmick;
             }
         }
     }

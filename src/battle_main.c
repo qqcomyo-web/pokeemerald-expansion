@@ -4046,6 +4046,7 @@ static void HandleTurnActionSelectionState(void)
                         enum BattlerId partner = GetPartnerBattler(battler);
                         gBattleStruct->gimmick.toActivate &= ~(1u << partner);
                         gBattleStruct->gimmick.pendingGimmicks[partner] = 0;
+                        gBattleStruct->gimmick.selectedGimmicks[partner] = 0;
                     }
                     BtlController_EmitEndBounceEffect(battler, B_COMM_TO_CONTROLLER);
                     MarkBattlerForControllerExec(battler);
@@ -4820,6 +4821,14 @@ static bool32 TryTrainerSlideGimmick(enum BattlerId battler)
 
 static bool32 TryActivateGimmick(enum BattlerId battler)
 {
+    if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && gProtectStructs[battler].noValidMoves)
+    {
+        gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
+        gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+        gBattleStruct->gimmick.toActivate &= ~(1u << battler);
+        return FALSE;
+    }
+
     if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && !(gProtectStructs[battler].noValidMoves))
     {
         // Preserve the legacy single-gimmick path used by automated battle tests.

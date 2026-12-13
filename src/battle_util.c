@@ -8646,7 +8646,6 @@ bool32 DoesSpeciesUseHoldItemToChangeForm(enum Species species, enum Item heldIt
 
 bool32 CanMegaEvolve(enum BattlerId battler)
 {
-    enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
     enum BattlerPosition position = GetBattlerPosition(battler);
 
     // Check if Player has a Mega Ring.
@@ -8659,16 +8658,8 @@ bool32 CanMegaEvolve(enum BattlerId battler)
     if (HasTrainerUsedGimmick(battler, GIMMICK_MEGA))
         return FALSE;
 
-    // Check if battler has another gimmick active.
-    if (!HasActiveGimmick(battler, GIMMICK_NONE))
-        return FALSE;
-
     // Check if battler is currently held by Sky Drop.
     if (gBattleMons[battler].volatiles.semiInvulnerable == STATE_SKY_DROP_TARGET)
-        return FALSE;
-
-    // Check if battler is holding a Z-Crystal.
-    if (holdEffect == HOLD_EFFECT_Z_CRYSTAL)
         return FALSE;
 
     enum Ability ability = GetBattlerAbility(battler);

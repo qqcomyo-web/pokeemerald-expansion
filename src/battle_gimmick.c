@@ -36,6 +36,30 @@ void AssignUsableGimmicks(void)
 // Returns whether a battler is able to use a gimmick. Checks consumption and gimmick specific functions.
 bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
 {
+    u32 usedKinds = 0;
+    enum BattlerId i;
+    enum Gimmick j;
+
+    if (gimmick == GIMMICK_NONE || gimmick >= GIMMICKS_COUNT)
+        return FALSE;
+
+    // The whole battle may use at most two distinct gimmick kinds, and each kind only once.
+    for (i = 0; i < gBattlersCount; ++i)
+    {
+        for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+        {
+            if (gBattleStruct->gimmick.activated[i][j])
+            {
+                if (j == gimmick)
+                    return FALSE;
+                usedKinds |= 1u << j;
+            }
+        }
+    }
+
+    if (!(usedKinds & (1u << gimmick)) && __builtin_popcount(usedKinds) >= 2)
+        return FALSE;
+
     return gGimmicksInfo[gimmick].CanActivate != NULL && gGimmicksInfo[gimmick].CanActivate(battler);
 }
 
@@ -72,6 +96,15 @@ enum Gimmick GetActiveGimmick(enum BattlerId battler)
 {
     u8 primary = gBattleStruct->gimmick.activeGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
     u8 secondary = gBattleStruct->gimmick.secondaryActiveGimmick[GetBattlerTrainer(battler)][gBattlerPartyIndexes[battler]];
+    // Prefer move-specific gimmicks for legacy code that expects one active value.
+    if (primary == GIMMICK_Z_MOVE || secondary == GIMMICK_Z_MOVE)
+        return GIMMICK_Z_MOVE;
+    if (primary == GIMMICK_DYNAMAX || secondary == GIMMICK_DYNAMAX)
+        return GIMMICK_DYNAMAX;
+    if (primary == GIMMICK_TERA || secondary == GIMMICK_TERA)
+        return GIMMICK_TERA;
+    if (primary == GIMMICK_ULTRA_BURST || secondary == GIMMICK_ULTRA_BURST)
+        return GIMMICK_ULTRA_BURST;
     return primary != GIMMICK_NONE ? primary : secondary;
 }
 

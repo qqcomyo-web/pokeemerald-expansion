@@ -2226,6 +2226,8 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
 
         gBattleStruct->gimmick.playerSelect = FALSE;
+        gBattleStruct->gimmick.selectedGimmicks[battler] = 0;
+        gBattleStruct->gimmick.pendingGimmicks[battler] = 0;
         TryHideLastUsedBallAndBattleInfoMenu();
         InitMoveSelectionsVarsAndStrings(battler);
         TryToAddMoveInfoWindow();

@@ -480,7 +480,8 @@ struct DynamaxData
 
 struct BattleGimmickData
 {
-    u8 usableGimmick[MAX_BATTLERS_COUNT];                // first usable gimmick that can be selected for each battler
+    u8 usableGimmick[MAX_BATTLERS_COUNT];                // currently highlighted gimmick for each battler
+    u8 availableGimmicks[MAX_BATTLERS_COUNT];             // bitfield of all gimmicks currently available to each battler
     bool8 playerSelect;                                  // used to toggle trigger and update battle UI
     u8 triggerSpriteId;
     u8 indicatorSpriteId[MAX_BATTLERS_COUNT];

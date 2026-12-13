@@ -74,8 +74,9 @@ static const struct GMaxMove sGMaxMoveTable[] =
 bool32 HasGigantamaxFactor(enum BattlerId battler)
 {
     struct Pokemon *mon = GetBattlerMon(battler);
-    enum Species species = GetBattlerVisualSpecies(battler);
+    enum Species species = GetMonData(mon, MON_DATA_SPECIES);
 
+    // Use the party Pokemon's species, not the temporary battle species (which may already be Mega Evolved).
     return GetMonData(mon, MON_DATA_GIGANTAMAX_FACTOR)
         && GetGMaxTargetSpecies(species) != species;
 }

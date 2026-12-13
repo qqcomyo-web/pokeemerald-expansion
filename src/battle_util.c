@@ -853,8 +853,14 @@ void HandleAction_NothingIsFainted(void)
 void HandleAction_ActionFinished(void)
 {
     u32 i, j;
+    enum BattlerId battler = gBattlerByTurnOrder[gCurrentTurnActionNumber];
     bool32 afterYouActive = gSpecialStatuses[gBattlerByTurnOrder[gCurrentTurnActionNumber + 1]].afterYou;
-    gBattleStruct->monToSwitchIntoId[gBattlerByTurnOrder[gCurrentTurnActionNumber]] = gSelectedMonPartyId = PARTY_SLOT_NONE;
+
+    // A Z-Move only affects the action that consumed it; keep any other active gimmick.
+    if (HasActiveGimmick(battler, GIMMICK_Z_MOVE))
+        ClearActiveGimmick(battler, GIMMICK_Z_MOVE);
+
+    gBattleStruct->monToSwitchIntoId[battler] = gSelectedMonPartyId = PARTY_SLOT_NONE;
     gCurrentTurnActionNumber++;
     gCurrentActionFuncId = gActionsByTurnOrder[gCurrentTurnActionNumber];
     memset(&gSpecialStatuses, 0, sizeof(gSpecialStatuses));

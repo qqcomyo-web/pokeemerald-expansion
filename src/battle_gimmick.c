@@ -78,13 +78,23 @@ bool32 CanActivateGimmick(enum BattlerId battler, enum Gimmick gimmick)
     // Do not allow a third selection, or the Mega + Gigantamax combination.
     {
         u8 selected = gBattleStruct->gimmick.selectedGimmicks[battler];
+        u32 selectedKinds = 0;
         u32 selectedCount = 0;
         for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
         {
             if (selected & (1u << j))
+            {
+                enum Gimmick selectedKind = (j == GIMMICK_ULTRA_BURST) ? GIMMICK_Z_MOVE : j;
+                selectedKinds |= 1u << selectedKind;
+            }
+        }
+        for (j = GIMMICK_MEGA; j < GIMMICKS_COUNT; ++j)
+        {
+            if (selectedKinds & (1u << j))
                 selectedCount++;
         }
-        if (!(selected & (1u << gimmick)) && selectedCount >= 2)
+        if (!(selected & (1u << gimmick))
+            && ((selectedKinds & (1u << requestedKind)) || selectedCount >= 2))
             return FALSE;
         if (CanBecomeGigantamax(battler)
             && (((gimmick == GIMMICK_MEGA) && (selected & (1u << GIMMICK_DYNAMAX)))

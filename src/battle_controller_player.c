@@ -951,12 +951,25 @@ void HandleInputChooseMove(enum BattlerId battler)
         {
             if (!gBattleStruct->gimmick.playerSelect)
             {
-                if (current != GIMMICK_NONE && CanActivateGimmick(battler, current)
-                    && (current != GIMMICK_Z_MOVE
-                        || GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) != MOVE_NONE))
+                // If the previous selection has already been used, start at the next available gimmick.
+                for (u32 offset = 0; offset < GIMMICKS_COUNT; offset++)
                 {
+                    enum Gimmick candidate = (current + offset) % GIMMICKS_COUNT;
+                    if (candidate != GIMMICK_NONE
+                        && (gBattleStruct->gimmick.availableGimmicks[battler] & (1u << candidate))
+                        && CanActivateGimmick(battler, candidate)
+                        && (candidate != GIMMICK_Z_MOVE
+                            || GetUsableZMove(battler, moveInfo->moves[gMoveSelectionCursor[battler]]) != MOVE_NONE))
+                    {
+                        next = candidate;
+                        break;
+                    }
+                }
+
+                if (next != GIMMICK_NONE)
+                {
+                    gBattleStruct->gimmick.usableGimmick[battler] = next;
                     gBattleStruct->gimmick.playerSelect = TRUE;
-                    next = current;
                 }
             }
             else

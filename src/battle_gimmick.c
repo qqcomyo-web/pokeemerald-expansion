@@ -205,7 +205,7 @@ bool32 HasTrainerUsedGimmick(enum BattlerId battler, enum Gimmick gimmick)
     {
         enum BattlerId partner = GetPartnerBattler(battler);
         if (gBattleStruct->gimmick.activated[partner][gimmick]
-         || ((gBattleStruct->gimmick.toActivate & (1u << partner)) && gBattleStruct->gimmick.usableGimmick[partner] == gimmick))
+         || ((gBattleStruct->gimmick.toActivate & (1u << partner)) && (gBattleStruct->gimmick.pendingGimmicks[partner] & (1u << gimmick))))
             return TRUE;
     }
 

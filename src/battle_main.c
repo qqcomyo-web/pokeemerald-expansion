@@ -4818,6 +4818,11 @@ static bool32 TryActivateGimmick(enum BattlerId battler)
 {
     if ((gBattleStruct->gimmick.toActivate & (1u << battler)) && !(gProtectStructs[battler].noValidMoves))
     {
+        // Preserve the legacy single-gimmick path used by automated battle tests.
+        if (gBattleStruct->gimmick.pendingGimmicks[battler] == 0
+            && gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_NONE)
+            gBattleStruct->gimmick.pendingGimmicks[battler] = 1u << gBattleStruct->gimmick.usableGimmick[battler];
+
         for (enum Gimmick gimmick = GIMMICK_MEGA; gimmick < GIMMICKS_COUNT; ++gimmick)
         {
             u8 bit = 1u << gimmick;
